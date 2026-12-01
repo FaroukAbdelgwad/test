@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نموذج ثلاثي الأبعاد دقيق للشقة بالأبعاد الهندسية | 3D Apartment Floor Plan</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap');
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #0b1120;
+      color: #f8fafc;
+      user-select: none;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #3b82f6;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden bg-slate-950">
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Top Floating Header Bar -->
+  <header class="absolute top-3 right-3 left-3 z-20 flex flex-wrap items-center justify-between gap-2.5 pointer-events-none">
+    
+    <!-- Title Card -->
+    <div class="glass-panel rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-3 pointer-events-auto">
+      <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
+        <i class="fa-solid fa-couch text-base"></i>
+      </div>
+      <div>
+        <h1 class="text-sm md:text-base font-bold text-white flex items-center gap-2">
+          مجسم الشقة ثلاثي الأبعاد
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">مفروش بطراز مينيماليزم أنيق</span>
+        </h1>
+        <p class="text-[11px] text-slate-400">أثاث شيك، ناعم وبسيط متناسق مع المقاسات الهندسية الدقيقة</p>
+      </div>
+    </div>
+
+    <!-- Quick Action Buttons -->
+    <div class="glass-panel rounded-2xl p-1.5 shadow-2xl flex items-center gap-1.5 pointer-events-auto">
+      <button id="btn-toggle-menu" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-md transition-all flex items-center gap-1.5 active:scale-95">
+        <i class="fa-solid fa-eye-slash" id="toggle-menu-icon"></i>
+        <span id="toggle-menu-text">إخفاء القائمة</span>
+      </button>
+
+      <button id="btn-toggle-furniture" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30 transition-all flex items-center gap-1 shadow" title="إظهار أو إخفاء الأثاث">
+        <i class="fa-solid fa-couch text-emerald-400"></i>
+        <span id="furniture-btn-text">الأثاث: معروض</span>
+      </button>
+
+      <button id="btn-view-iso" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 transition-all flex items-center gap-1" title="منظور إيزومتري">
+        <i class="fa-solid fa-shapes text-blue-400"></i>
+        <span class="hidden sm:inline">إيزومتري</span>
+      </button>
+      <button id="btn-view-top" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 transition-all flex items-center gap-1" title="مسقط أفقي">
+        <i class="fa-solid fa-map text-cyan-400"></i>
+        <span class="hidden sm:inline">مسقط أفقي</span>
+      </button>
+      <button id="btn-view-bath" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 transition-all flex items-center gap-1" title="فحص الحمام بالكامل">
+        <i class="fa-solid fa-bath text-amber-400"></i>
+        <span>الحمام</span>
+      </button>
+      <button id="btn-screenshot" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 transition-all flex items-center gap-1" title="تحميل لقطة شاشة ثلاثية الأبعاد">
+        <i class="fa-solid fa-camera text-slate-400"></i>
+        <span>لقطة HD</span>
+      </button>
+    </div>
+  </header>
+
+  <button id="btn-open-menu" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 md:bottom-auto md:left-auto md:top-20 md:right-4 z-30 glass-panel hover:bg-slate-800 text-white px-5 py-3 rounded-full md:rounded-2xl text-xs font-bold shadow-2xl border border-blue-500/50 flex items-center gap-2 pointer-events-auto transition-all active:scale-95 animate-bounce">
+    <i class="fa-solid fa-sliders text-blue-400 text-sm"></i>
+    <span>إظهار القائمة</span>
+  </button>
+
+  <aside id="control-panel" class="absolute top-20 right-3 z-20 w-84 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-95px)] glass-panel rounded-2xl p-4 shadow-2xl flex flex-col gap-3.5 overflow-y-auto custom-scrollbar pointer-events-auto transition-all duration-300">
+    <button id="btn-close-menu" class="w-full py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-bold text-xs shadow-lg shadow-rose-900/30 flex items-center justify-center gap-2 transition-all active:scale-95">
+      <i class="fa-solid fa-eye-slash"></i>
+      <span>إخفاء القائمة لتصفح الشقة بالشاشة الكاملة</span>
+    </button>
+
+    <div class="bg-gradient-to-br from-emerald-950/40 via-emerald-900/20 to-slate-900 border border-emerald-500/40 rounded-xl p-3 relative overflow-hidden">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+          <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i>
+          مواصفات الفرش البسيط والشيك (Minimal)
+        </span>
+        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-md font-mono">Modern Japandi</span>
+      </div>
+      <ul class="text-xs space-y-1.5 text-slate-300 pr-1">
+        <li class="flex items-start gap-1.5">
+          <i class="fa-solid fa-check text-emerald-400 mt-1 text-[10px]"></i>
+          <span><strong>الريسبشن:</strong> طقم صالون كتان أوف وايت بشكل L منخفض وناعم + طاولة خشب بلوط + شاشة معلقة + ركن طعام نورديك بـ 6 كراسٍ.</span>
+        </li>
+        <li class="flex items-start gap-1.5">
+          <i class="fa-solid fa-check text-emerald-400 mt-1 text-[10px]"></i>
+          <span><strong>صالة المعيشة:</strong> كنبة 3 مقاعد مستقيمة ناعمة + طاولة بيضاوية + وحدة تلفاز مودرن معلقة + أباجورة أرضية رفيعة.</span>
+        </li>
+        <li class="flex items-start gap-1.5">
+          <i class="fa-solid fa-check text-emerald-400 mt-1 text-[10px]"></i>
+          <span><strong>المطبخ:</strong> كاونترات مستقيمة بدون مقابض مسطحة باللون الرمادي الفحمي + رخام أبيض نقي + أجهزة مدمجة.</span>
+        </li>
+        <li class="flex items-start gap-1.5">
+          <i class="fa-solid fa-check text-emerald-400 mt-1 text-[10px]"></i>
+          <span><strong>غرف النوم:</strong> أسرّة منخفضة (Platform) بألواح رأس قماشية ناعمة + كومودينو معلق + دواليب مدمجة بالجدار.</span>
+        </li>
+        <li class="flex items-start gap-1.5">
+          <i class="fa-solid fa-check text-emerald-400 mt-1 text-[10px]"></i>
+          <span><strong>البلكونة:</strong> جلسة قهوة خارجية أنيقة ومقعدين من الحبال العصرية مع نبتة خضراء.</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="bg-gradient-to-br from-amber-950/40 via-amber-900/20 to-slate-900 border border-amber-500/40 rounded-xl p-3 relative overflow-hidden">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+          <i class="fa-solid fa-compass text-amber-400"></i>
+          الركن الشمالي الشرقي للحمام
+        </span>
+        <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-md font-mono">NE Corner</span>
+      </div>
+      <ul class="text-xs space-y-1.5 text-slate-300 pr-1">
+        <li class="flex items-start gap-1.5">
+          <i class="fa-solid fa-check text-amber-400 mt-1 text-[10px]"></i>
+          <span><strong>بانيو مستطيل (160 سم):</strong> يبدأ من الركن الشمالي الشرقي ملتصقاً بالجدار بطول 1.60 م وعرض 0.80 م مع قاطع زجاجي شيك.</span>
+        </li>
+        <li class="flex items-start gap-1.5">
+          <i class="fa-solid fa-check text-amber-400 mt-1 text-[10px]"></i>
+          <span><strong>مساحة فاصلة (25 سم):</strong> تمنع وصول الرذاذ وتوفر سهولة صيانة وراحة للمرور.</span>
+        </li>
+        <li class="flex items-start gap-1.5">
+          <i class="fa-solid fa-check text-amber-400 mt-1 text-[10px]"></i>
+          <span><strong>حوض غسيل الأيدي:</strong> وحدة حوض معلقة أنيقة بعرض 70 سم مع مرآة بإضاءة ليد خلفية.</span>
+        </li>
+        <li class="flex items-start gap-1.5">
+          <i class="fa-solid fa-check text-cyan-400 mt-1 text-[10px]"></i>
+          <span><strong>باب صالة المعيشة:</strong> بابان جرار متقابلان (Double Sliding Doors) أنيقان.</span>
+        </li>
+        <li class="flex items-start gap-1.5">
+          <i class="fa-solid fa-check text-purple-400 mt-1 text-[10px]"></i>
+          <span><strong>باب الجناح الرئيسي:</strong> في بداية الممر لخصوصية تامة لغرفة النوم الماستر.</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="flex items-center justify-between bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
+      <span class="text-xs text-slate-300 font-semibold flex items-center gap-2">
+        <i class="fa-solid fa-sun text-amber-400"></i> إضاءة الشقة
+      </span>
+      <button id="btn-toggle-light" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1 rounded-lg transition-all">
+        تبديل للإضاءة الدافئة
+      </button>
+    </div>
+
+    <div>
+      <div class="flex items-center justify-between text-xs font-semibold text-slate-300 mb-2">
+        <span>ارتفاع الجدران:</span>
+        <span id="wall-height-label" class="text-blue-400 font-mono">1.2 متر (مكشوف لرؤية الفرش)</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-wall-low" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition-all hover:bg-blue-500">
+          جدران مكشوفة (1.2م)
+        </button>
+        <button id="btn-wall-high" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-all">
+          ارتفاع كامل (2.8م)
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+        <span>فراغات الشقة وأثاثها</span>
+        <span class="text-[10px] text-slate-500">اضغط للانتقال</span>
+      </h3>
+      <div class="space-y-1.5" id="rooms-list">
+        <button data-room="reception" class="room-nav-btn w-full text-right p-2.5 rounded-xl bg-slate-900/60 hover:bg-blue-600/20 border border-slate-800/80 hover:border-blue-500/50 transition-all flex items-center justify-between group">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+            <div>
+              <p class="text-xs font-bold text-white group-hover:text-blue-400">الاستقبال وسفرة الطعام</p>
+              <p class="text-[10px] text-slate-400">7.61 م × 6.10 م</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono text-blue-400 font-bold">~38.5 م²</span>
+        </button>
+
+        <button data-room="living" class="room-nav-btn w-full text-right p-2.5 rounded-xl bg-slate-900/60 hover:bg-blue-600/20 border border-slate-800/80 hover:border-blue-500/50 transition-all flex items-center justify-between group">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span>
+            <div>
+              <p class="text-xs font-bold text-white group-hover:text-cyan-400">صالة المعيشة والتلفزيون</p>
+              <p class="text-[10px] text-slate-400">3.88 م × 3.22 م</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono text-cyan-400 font-bold">12.5 م²</span>
+        </button>
+
+        <button data-room="toilet" class="room-nav-btn w-full text-right p-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 transition-all flex items-center justify-between group">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <div>
+              <p class="text-xs font-bold text-amber-300">الحمام المودرن</p>
+              <p class="text-[10px] text-amber-200/70">3.90 م × 2.02 م (الركن الشمالي الشرقي)</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono text-amber-400 font-bold">7.8 م²</span>
+        </button>
+
+        <button data-room="kitchen" class="room-nav-btn w-full text-right p-2.5 rounded-xl bg-slate-900/60 hover:bg-blue-600/20 border border-slate-800/80 hover:border-blue-500/50 transition-all flex items-center justify-between group">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <div>
+              <p class="text-xs font-bold text-white group-hover:text-emerald-400">المطبخ المودرن</p>
+              <p class="text-[10px] text-slate-400">4.01 م × 1.90 م</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono text-emerald-400 font-bold">7.7 م²</span>
+        </button>
+
+        <button data-room="bedroom" class="room-nav-btn w-full text-right p-2.5 rounded-xl bg-slate-900/60 hover:bg-blue-600/20 border border-slate-800/80 hover:border-blue-500/50 transition-all flex items-center justify-between group">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+            <div>
+              <p class="text-xs font-bold text-white group-hover:text-indigo-400">غرفة النوم الهادئة</p>
+              <p class="text-[10px] text-slate-400">4.00 م × 2.95 م</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono text-indigo-400 font-bold">11.8 م²</span>
+        </button>
+
+        <button data-room="master" class="room-nav-btn w-full text-right p-2.5 rounded-xl bg-slate-900/60 hover:bg-blue-600/20 border border-slate-800/80 hover:border-blue-500/50 transition-all flex items-center justify-between group">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+            <div>
+              <p class="text-xs font-bold text-white group-hover:text-purple-400">غرفة النوم الرئيسية (Master)</p>
+              <p class="text-[10px] text-slate-400">4.38 م × 3.52 م</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono text-purple-400 font-bold">15.5 م²</span>
+        </button>
+
+        <button data-room="balcony" class="room-nav-btn w-full text-right p-2.5 rounded-xl bg-slate-900/60 hover:bg-blue-600/20 border border-slate-800/80 hover:border-blue-500/50 transition-all flex items-center justify-between group">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <div>
+              <p class="text-xs font-bold text-white group-hover:text-rose-400">البلكونة والجلسة الخارجية</p>
+              <p class="text-[10px] text-slate-400">1.15 م × 4.20 م</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono text-rose-400 font-bold">4.8 م²</span>
+        </button>
+
+        <button data-room="corridor" class="room-nav-btn w-full text-right p-2.5 rounded-xl bg-slate-900/60 hover:bg-blue-600/20 border border-slate-800/80 hover:border-blue-500/50 transition-all flex items-center justify-between group">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+            <div>
+              <p class="text-xs font-bold text-white group-hover:text-teal-400">الطرقة والموزع (Corridor)</p>
+              <p class="text-[10px] text-slate-400">طول 5.66 م × عرض 1.06 م</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-mono text-teal-400 font-bold">6.1 م²</span>
+        </button>
+
+      </div>
+    </div>
+
+    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 text-xs">
+      <h4 class="font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
+        <i class="fa-solid fa-ruler-combined text-blue-400"></i>
+        أبعاد الحمام الدقيقة (طبقاً لـ CAD)
+      </h4>
+      <div class="space-y-1 font-mono text-[11px] text-slate-400">
+        <div class="flex justify-between">
+          <span>الجدار الشمالي (العلوي):</span>
+          <span class="text-white">3.9007 م</span>
+        </div>
+        <div class="flex justify-between">
+          <span>الجدار الشرقي (الأيمن):</span>
+          <span class="text-white">2.0213 م</span>
+        </div>
+        <div class="flex justify-between text-amber-400 font-bold">
+          <span>البانيو (الركن الشمالي الشرقي):</span>
+          <span>1.60 م × 0.80 م (طول 160 سم)</span>
+        </div>
+        <div class="flex justify-between text-cyan-400 font-bold">
+          <span>المسافة الفاصلة المتناسقة:</span>
+          <span>0.25 م (25 سم)</span>
+        </div>
+        <div class="flex justify-between text-emerald-400 font-bold">
+          <span>حوض غسيل اليدين:</span>
+          <span>0.70 م × 0.45 م</span>
+        </div>
+        <div class="flex justify-between text-slate-400">
+          <span>المسافة المتبقية للمرور والباب:</span>
+          <span>1.35 م حر تماماً</span>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <footer class="absolute bottom-3 right-3 left-3 z-20 pointer-events-none flex flex-wrap items-center justify-between gap-2.5">
+    <div class="glass-panel rounded-2xl px-3.5 py-2 shadow-2xl flex items-center gap-3 pointer-events-auto text-xs text-slate-300">
+      <span class="flex items-center gap-1.5">
+        <i class="fa-solid fa-fingerprint text-blue-400"></i>
+        <strong>التحكم:</strong> سحب بالماوس/الإصبع للتدوير • عجلة الماوس/ضم الإصبعين للتكبير
+      </span>
+    </div>
+
+    <button id="btn-reset-cam" class="glass-panel hover:bg-slate-800 text-slate-200 px-3.5 py-2 rounded-2xl text-xs font-semibold shadow-2xl pointer-events-auto transition-all flex items-center gap-1.5">
+      <i class="fa-solid fa-rotate-left"></i>
+      <span>إعادة ضبط زاوية الرؤية</span>
+    </button>
+  </footer>
+
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 glass-panel px-4 py-2 rounded-xl text-xs font-bold text-white border border-blue-500/50 shadow-2xl transition-all duration-300 opacity-0 pointer-events-none">
+    تم التحديث
+  </div>
+
+  <script>
+    // --- Scene Setup ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1120);
+    scene.fog = new THREE.FogExp2(0x0b1120, 0.016);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(16, 22, 24);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2.05;
+    controls.minDistance = 2;
+    controls.maxDistance = 75;
+    controls.target.set(0, 0.5, 0);
+
+    // --- Lighting ---
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.82);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.25);
+    dirLight.position.set(20, 32, 22);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    fillLight.position.set(-16, 22, -16);
+    scene.add(fillLight);
+
+    // --- Materials ---
+    const wallMaterial = new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9,
+      roughness: 0.5,
+      metalness: 0.05
+    });
+
+    const columnMaterial = new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      roughness: 0.6
+    });
+
+    const glassMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.45,
+      roughness: 0.1,
+      transmission: 0.9,
+      ior: 1.5
+    });
+
+    const woodDoorMaterial = new THREE.MeshStandardMaterial({
+      color: 0x9a3412,
+      roughness: 0.4
+    });
+
+    const chromeMaterial = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      metalness: 0.9,
+      roughness: 0.1
+    });
+
+    const ceramicWhite = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.15,
+      metalness: 0.05
+    });
+
+    const tubWaterMaterial = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      roughness: 0.05,
+      transparent: true,
+      opacity: 0.75
+    });
+
+    function createTileMaterial(color, tileScale) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(0, 0, 256, 256);
+      ctx.strokeRect(128, 0, 128, 128);
+      ctx.strokeRect(0, 128, 128, 128);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(tileScale, tileScale);
+
+      return new THREE.MeshStandardMaterial({
+        map: texture,
+        roughness: 0.35,
+        metalness: 0.05
+      });
+    }
+
+    const floorMaterials = {
+      reception: createTileMaterial('#f8fafc', 5),
+      living: createTileMaterial('#f1f5f9', 3),
+      toilet: createTileMaterial('#e0f2fe', 2.5),
+      kitchen: createTileMaterial('#f8fafc', 2.5),
+      bedroom: createTileMaterial('#fef3c7', 3),
+      master: createTileMaterial('#fed7aa', 3.5),
+      balcony: createTileMaterial('#e2e8f0', 2),
+      corridor: createTileMaterial('#f1f5f9', 2)
+    };
+
+    // --- Precise Geometric Mapping based on CAD Dimensions ---
+    let currentWallHeight = 1.2;
+    const allWallMeshes = [];
+    const allColumnMeshes = [];
+    const apartmentGroup = new THREE.Group();
+    scene.add(apartmentGroup);
+
+    function createWallSegment(p1, p2, thickness = 0.15, hasDoor = null, hasWindow = null) {
+      const x1 = p1[0];
+      const z1 = p1[1];
+      const x2 = p2[0];
+      const z2 = p2[1];
+
+      const dx = x2 - x1;
+      const dz = z2 - z1;
+      const length = Math.sqrt(dx * dx + dz * dz);
+      const angle = Math.atan2(dz, dx);
+
+      const midX = (x1 + x2) / 2;
+      const midZ = (z1 + z2) / 2;
+
+      const wallGroup = new THREE.Group();
+      wallGroup.position.set(midX, 0, midZ);
+      wallGroup.rotation.y = -angle;
+
+      if (hasDoor) {
+        const doorWidth = hasDoor.width || 0.9;
+        const doorPos = hasDoor.pos || 0.5;
+        const side1Len = Math.max(0.05, length * doorPos - doorWidth / 2);
+        const side2Len = Math.max(0.05, length * (1 - doorPos) - doorWidth / 2);
+
+        const geo1 = new THREE.BoxGeometry(side1Len, currentWallHeight, thickness);
+        const m1 = new THREE.Mesh(geo1, wallMaterial);
+        m1.position.set(-length / 2 + side1Len / 2, currentWallHeight / 2, 0);
+        m1.castShadow = true;
+        m1.receiveShadow = true;
+        wallGroup.add(m1);
+        allWallMeshes.push(m1);
+
+        const geo2 = new THREE.BoxGeometry(side2Len, currentWallHeight, thickness);
+        const m2 = new THREE.Mesh(geo2, wallMaterial);
+        m2.position.set(length / 2 - side2Len / 2, currentWallHeight / 2, 0);
+        m2.castShadow = true;
+        m2.receiveShadow = true;
+        wallGroup.add(m2);
+        allWallMeshes.push(m2);
+
+        const doorType = hasDoor.type || 'hinged';
+        const openCenter = -length / 2 + side1Len + doorWidth / 2;
+
+        if (doorType === 'sliding_double') {
+          const railGeo = new THREE.BoxGeometry(doorWidth * 1.25, 0.04, 0.06);
+          const railMesh = new THREE.Mesh(railGeo, chromeMaterial);
+          railMesh.position.set(openCenter, currentWallHeight * 0.95 + 0.02, thickness / 2 + 0.03);
+          railMesh.castShadow = true;
+          wallGroup.add(railMesh);
+
+          const panelW = doorWidth * 0.51;
+          const panelH = currentWallHeight * 0.93;
+
+          const leafLeftGeo = new THREE.BoxGeometry(panelW, panelH, 0.035);
+          const leafLeft = new THREE.Mesh(leafLeftGeo, woodDoorMaterial);
+          leafLeft.position.set(openCenter - panelW / 2 + 0.005, panelH / 2, thickness / 2 + 0.025);
+          leafLeft.castShadow = true;
+          wallGroup.add(leafLeft);
+
+          const handle1Geo = new THREE.CylinderGeometry(0.008, 0.008, 0.25, 12);
+          const handle1 = new THREE.Mesh(handle1Geo, chromeMaterial);
+          handle1.position.set(openCenter - 0.04, panelH / 2, thickness / 2 + 0.05);
+          wallGroup.add(handle1);
+
+          const leafRightGeo = new THREE.BoxGeometry(panelW, panelH, 0.035);
+          const leafRight = new THREE.Mesh(leafRightGeo, woodDoorMaterial);
+          leafRight.position.set(openCenter + panelW / 2 - 0.005, panelH / 2, thickness / 2 + 0.025);
+          leafRight.castShadow = true;
+          wallGroup.add(leafRight);
+
+          const handle2Geo = new THREE.CylinderGeometry(0.008, 0.008, 0.25, 12);
+          const handle2 = new THREE.Mesh(handle2Geo, chromeMaterial);
+          handle2.position.set(openCenter + 0.04, panelH / 2, thickness / 2 + 0.05);
+          wallGroup.add(handle2);
+
+        } else if (doorType === 'open') {
+          // Open doorway
+        } else {
+          const doorLeafGeo = new THREE.BoxGeometry(doorWidth * 0.98, currentWallHeight * 0.95, 0.04);
+          const doorLeaf = new THREE.Mesh(doorLeafGeo, woodDoorMaterial);
+          doorLeaf.position.set(openCenter, (currentWallHeight * 0.95) / 2, 0);
+          doorLeaf.rotation.y = 0;
+          doorLeaf.castShadow = true;
+          doorLeaf.receiveShadow = true;
+          wallGroup.add(doorLeaf);
+
+          const handleGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.12, 12);
+          const handleMesh = new THREE.Mesh(handleGeo, chromeMaterial);
+          handleMesh.rotation.x = Math.PI / 2;
+          handleMesh.position.set(openCenter + doorWidth * 0.38, 0.92, thickness / 2 + 0.025);
+          wallGroup.add(handleMesh);
+        }
+
+      } else if (hasWindow) {
+        const winWidth = hasWindow.width || 1.3;
+        const sillHeight = 0.85;
+        const side1Len = Math.max(0.05, (length - winWidth) / 2);
+        const side2Len = side1Len;
+
+        const g1 = new THREE.BoxGeometry(side1Len, currentWallHeight, thickness);
+        const m1 = new THREE.Mesh(g1, wallMaterial);
+        m1.position.set(-length / 2 + side1Len / 2, currentWallHeight / 2, 0);
+        m1.castShadow = true;
+        m1.receiveShadow = true;
+        wallGroup.add(m1);
+        allWallMeshes.push(m1);
+
+        const g2 = new THREE.BoxGeometry(side2Len, currentWallHeight, thickness);
+        const m2 = new THREE.Mesh(g2, wallMaterial);
+        m2.position.set(length / 2 - side2Len / 2, currentWallHeight / 2, 0);
+        m2.castShadow = true;
+        m2.receiveShadow = true;
+        wallGroup.add(m2);
+        allWallMeshes.push(m2);
+
+        const sillGeo = new THREE.BoxGeometry(winWidth, Math.min(sillHeight, currentWallHeight), thickness);
+        const sill = new THREE.Mesh(sillGeo, wallMaterial);
+        sill.position.set(0, Math.min(sillHeight, currentWallHeight) / 2, 0);
+        sill.castShadow = true;
+        sill.receiveShadow = true;
+        wallGroup.add(sill);
+        allWallMeshes.push(sill);
+
+        if (currentWallHeight > sillHeight) {
+          const gh = Math.min(1.2, currentWallHeight - sillHeight);
+          const glassGeo = new THREE.BoxGeometry(winWidth, gh, 0.02);
+          const glass = new THREE.Mesh(glassGeo, glassMaterial);
+          glass.position.set(0, sillHeight + gh / 2, 0);
+          wallGroup.add(glass);
+        }
+
+      } else {
+        const geo = new THREE.BoxGeometry(length, currentWallHeight, thickness);
+        const mesh = new THREE.Mesh(geo, wallMaterial);
+        mesh.position.y = currentWallHeight / 2;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        wallGroup.add(mesh);
+        allWallMeshes.push(mesh);
+      }
+
+      apartmentGroup.add(wallGroup);
+      return wallGroup;
+    }
+
+    function createColumn(x, z, w = 0.25, d = 0.25) {
+      const geo = new THREE.BoxGeometry(w, currentWallHeight + 0.05, d);
+      const col = new THREE.Mesh(geo, columnMaterial);
+      col.position.set(x, (currentWallHeight + 0.05) / 2, z);
+      col.castShadow = true;
+      col.receiveShadow = true;
+      apartmentGroup.add(col);
+      allColumnMeshes.push(col);
+    }
+
+    function createFloorPolygon(points, material) {
+      const shape = new THREE.Shape();
+      shape.moveTo(points[0][0], -points[0][1]);
+      for (let i = 1; i < points.length; i++) {
+        shape.lineTo(points[i][0], -points[i][1]);
+      }
+      shape.closePath();
+
+      const geo = new THREE.ShapeGeometry(shape);
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = 0.001;
+      mesh.receiveShadow = true;
+      apartmentGroup.add(mesh);
+      return mesh;
+    }
+
+    // Floors:
+    createFloorPolygon([
+      [-5.0, -7.50],
+      [3.88, -7.90],
+      [3.88, -4.61],
+      [0.0, -4.61],
+      [0.0, -1.39],
+      [-1.15, -1.39],
+      [-1.15, -2.50],
+      [-3.00, -2.50],
+      [-3.00, -1.39],
+      [-5.0, -1.39]
+    ], floorMaterials.reception);
+
+    createFloorPolygon([
+      [0.0, -4.61],
+      [3.88, -4.61],
+      [3.90, -1.39],
+      [0.0, -1.39]
+    ], floorMaterials.living);
+
+    createFloorPolygon([
+      [0.0, -1.39],
+      [3.90, -1.39],
+      [4.00, 0.55],
+      [0.0, 0.55]
+    ], floorMaterials.toilet);
+
+    createFloorPolygon([
+      [0.0, 0.55],
+      [4.00, 0.55],
+      [4.08, 2.45],
+      [0.0, 2.45]
+    ], floorMaterials.kitchen);
+
+    createFloorPolygon([
+      [0.0, 2.45],
+      [4.08, 2.45],
+      [4.13, 5.40],
+      [0.0, 5.40]
+    ], floorMaterials.bedroom);
+
+    createFloorPolygon([
+      [-1.15, 5.40],
+      [3.25, 5.40],
+      [3.35, 8.95],
+      [-1.15, 8.95]
+    ], floorMaterials.master);
+
+    createFloorPolygon([
+      [3.25, 5.40],
+      [4.45, 5.40],
+      [4.55, 8.95],
+      [3.35, 8.95]
+    ], floorMaterials.balcony);
+
+    createFloorPolygon([
+      [-1.15, -1.39],
+      [0.0, -1.39],
+      [0.0, 5.40],
+      [-1.15, 5.40]
+    ], floorMaterials.corridor);
+
+    // Walls construction:
+    createWallSegment([-5.0, -7.50], [3.88, -7.90], 0.22);
+    createWallSegment([-5.0, -7.50], [-5.0, -1.39], 0.22, { width: 1.05, pos: 0.15 });
+    createWallSegment([-5.0, -1.39], [-3.0, -1.39], 0.18);
+    createWallSegment([-3.0, -1.39], [-3.0, -2.50], 0.18);
+    createWallSegment([-3.0, -2.50], [-1.15, -2.50], 0.18);
+    createWallSegment([-1.15, -2.50], [-1.15, -1.39], 0.18);
+
+    createWallSegment([3.88, -7.90], [3.88, -4.61], 0.22, null, { width: 1.5 });
+    createWallSegment([0.0, -4.61], [3.88, -4.61], 0.18);
+    createWallSegment([3.88, -4.61], [3.90, -1.39], 0.22, null, { width: 1.4 });
+    createWallSegment([0.0, -4.61], [0.0, -1.39], 0.15, { width: 1.6, pos: 0.5, type: 'sliding_double' });
+
+    createWallSegment([0.0, -1.39], [3.90, -1.39], 0.15);
+    createWallSegment([0.0, -1.39], [0.0, 0.55], 0.15, { width: 0.85, pos: 0.75 });
+    createWallSegment([3.90, -1.39], [4.00, 0.55], 0.22);
+
+    createWallSegment([0.0, 0.55], [4.00, 0.55], 0.15);
+    createWallSegment([0.0, 0.55], [0.0, 2.45], 0.15, { width: 1.05, pos: 0.40, type: 'open' });
+    createWallSegment([4.00, 0.55], [4.08, 2.45], 0.22);
+
+    createWallSegment([0.0, 2.45], [4.08, 2.45], 0.15);
+    createWallSegment([0.0, 2.45], [0.0, 5.40], 0.15, { width: 0.9, pos: 0.25 });
+    createWallSegment([4.08, 2.45], [4.13, 5.40], 0.22, null, { width: 1.4 });
+    createWallSegment([0.0, 5.40], [3.25, 5.40], 0.18);
+    createWallSegment([3.25, 5.40], [4.13, 5.40], 0.18, { width: 0.85, pos: 0.5 });
+
+    createWallSegment([-1.15, 4.35], [0.0, 4.35], 0.15, { width: 0.95, pos: 0.5 });
+
+    createWallSegment([-1.15, 5.40], [-1.15, 8.95], 0.22);
+    createWallSegment([-1.15, 8.95], [3.35, 8.95], 0.25, null, { width: 1.8 });
+    createWallSegment([-1.15, 5.40], [0.0, 5.40], 0.15, { width: 1.05, pos: 0.5, type: 'open' });
+    createWallSegment([3.25, 5.40], [3.35, 8.95], 0.2);
+
+    const balcRGeo = new THREE.BoxGeometry(0.08, 0.95, 3.55);
+    const balcR = new THREE.Mesh(balcRGeo, chromeMaterial);
+    balcR.position.set(4.50, 0.95 / 2, 7.18);
+    apartmentGroup.add(balcR);
+
+    const balcBotGeo = new THREE.BoxGeometry(1.2, 0.95, 0.08);
+    const balcBot = new THREE.Mesh(balcBotGeo, chromeMaterial);
+    balcBot.position.set(3.95, 0.95 / 2, 8.95);
+    apartmentGroup.add(balcBot);
+
+    createWallSegment([-1.15, -1.39], [-1.15, 5.40], 0.18);
+
+    createColumn(3.80, -1.30, 0.25, 0.25);
+    createColumn(3.95, 2.35, 0.25, 0.22);
+    createColumn(3.30, 7.20, 0.22, 0.45);
+    createColumn(-0.80, 8.90, 0.55, 0.22);
+
+    // --- BATHROOM FIXTURES ---
+    const bathroomGroup = new THREE.Group();
+    const neCornerX = 3.90;
+    const neCornerZ = -1.39;
+
+    const tubLength = 1.60;
+    const tubWidth = 0.80;
+    const tubHeight = 0.55;
+
+    const tubGroup = new THREE.Group();
+    tubGroup.position.set(neCornerX - tubLength / 2, 0, neCornerZ + tubWidth / 2);
+
+    const tubOuterGeo = new THREE.BoxGeometry(tubLength, tubHeight, tubWidth);
+    const tubOuterMesh = new THREE.Mesh(tubOuterGeo, ceramicWhite);
+    tubOuterMesh.position.y = tubHeight / 2;
+    tubGroup.add(tubOuterMesh);
+
+    const tubInnerGeo = new THREE.BoxGeometry(tubLength - 0.16, tubHeight - 0.1, tubWidth - 0.16);
+    const tubWaterMesh = new THREE.Mesh(tubInnerGeo, tubWaterMaterial);
+    tubWaterMesh.position.y = tubHeight / 2 + 0.05;
+    tubGroup.add(tubWaterMesh);
+
+    const faucetGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.18, 16);
+    const faucet = new THREE.Mesh(faucetGeo, chromeMaterial);
+    faucet.position.set(0, tubHeight + 0.09, -tubWidth / 2 + 0.08);
+    tubGroup.add(faucet);
+
+    const showerPoleGeo = new THREE.CylinderGeometry(0.012, 0.012, 1.1, 16);
+    const showerPole = new THREE.Mesh(showerPoleGeo, chromeMaterial);
+    showerPole.position.set(0.60, tubHeight + 0.55, -tubWidth / 2 + 0.05);
+    tubGroup.add(showerPole);
+
+    const glassScreenGeo = new THREE.BoxGeometry(0.02, 1.25, tubWidth * 0.7);
+    const glassScreen = new THREE.Mesh(glassScreenGeo, glassMaterial);
+    glassScreen.position.set(-tubLength / 2 + 0.02, tubHeight + 1.25 / 2, 0);
+    tubGroup.add(glassScreen);
+
+    bathroomGroup.add(tubGroup);
+
+    const gapDistance = 0.25;
+    const sinkWidth = 0.70;
+    const sinkDepth = 0.46;
+    const sinkHeight = 0.85;
+
+    const sinkCenterX = (neCornerX - tubLength) - gapDistance - (sinkWidth / 2);
+    const sinkCenterZ = neCornerZ + sinkDepth / 2;
+
+    const sinkGroup = new THREE.Group();
+    sinkGroup.position.set(sinkCenterX, 0, sinkCenterZ);
+
+    const vanityGeo = new THREE.BoxGeometry(sinkWidth, sinkHeight - 0.12, sinkDepth);
+    const vanityMesh = new THREE.Mesh(vanityGeo, new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3 }));
+    vanityMesh.position.y = (sinkHeight - 0.12) / 2;
+    sinkGroup.add(vanityMesh);
+
+    const basinGeo = new THREE.BoxGeometry(sinkWidth + 0.04, 0.12, sinkDepth + 0.04);
+    const basinMesh = new THREE.Mesh(basinGeo, ceramicWhite);
+    basinMesh.position.y = sinkHeight - 0.06;
+    sinkGroup.add(basinMesh);
+
+    const sinkTapGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.16, 16);
+    const sinkTap = new THREE.Mesh(sinkTapGeo, chromeMaterial);
+    sinkTap.position.set(0, sinkHeight + 0.08, -sinkDepth / 2 + 0.06);
+    sinkGroup.add(sinkTap);
+
+    const mirrorGeo = new THREE.BoxGeometry(sinkWidth * 0.9, 0.75, 0.02);
+    const mirrorMesh = new THREE.Mesh(mirrorGeo, new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      metalness: 0.95,
+      roughness: 0.05
+    }));
+    mirrorMesh.position.set(0, sinkHeight + 0.55, -sinkDepth / 2 + 0.02);
+    sinkGroup.add(mirrorMesh);
+
+    bathroomGroup.add(sinkGroup);
+
+    const wcGroup = new THREE.Group();
+    wcGroup.position.set(neCornerX - 0.35, 0, neCornerZ + tubWidth + 0.58);
+
+    const cisternGeo = new THREE.BoxGeometry(0.22, 0.75, 0.42);
+    const cistern = new THREE.Mesh(cisternGeo, ceramicWhite);
+    cistern.position.set(0.12, 0.75 / 2, 0);
+    wcGroup.add(cistern);
+
+    const bowlGeo = new THREE.BoxGeometry(0.38, 0.42, 0.36);
+    const bowl = new THREE.Mesh(bowlGeo, ceramicWhite);
+    bowl.position.set(-0.12, 0.42 / 2, 0);
+    wcGroup.add(bowl);
+
+    bathroomGroup.add(wcGroup);
+    apartmentGroup.add(bathroomGroup);
+
+    // --- FURNITURE ---
+    const furnitureGroup = new THREE.Group();
+    apartmentGroup.add(furnitureGroup);
+
+    const fabricOffWhite = new THREE.MeshStandardMaterial({ color: 0xeae6df, roughness: 0.85 });
+    const fabricWarmGrey = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.8 });
+    const fabricAnthracite = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.8 });
+    const woodOakNatural = new THREE.MeshStandardMaterial({ color: 0xd6a87c, roughness: 0.45 });
+    const woodDarkWalnut = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.4 });
+    const metalMatteBlack = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.35, metalness: 0.7 });
+    const screenBlack = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.1, metalness: 0.8 });
+    const rugBeige = new THREE.MeshStandardMaterial({ color: 0xf5f3ef, roughness: 0.95 });
+
+    function makeBox(w, h, d, mat, x, y, z, rotY = 0) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      if (rotY) mesh.rotation.y = rotY;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    const recFurn = new THREE.Group();
+    recFurn.add(makeBox(3.8, 0.015, 2.8, rugBeige, -2.6, 0.008, -4.2));
+    recFurn.add(makeBox(2.6, 0.40, 0.85, fabricOffWhite, -2.5, 0.20, -3.2));
+    recFurn.add(makeBox(2.6, 0.36, 0.20, fabricOffWhite, -2.5, 0.40 + 0.18, -2.87));
+    recFurn.add(makeBox(0.90, 0.40, 1.40, fabricOffWhite, -3.35, 0.20, -4.32));
+    recFurn.add(makeBox(0.20, 0.36, 1.40, fabricOffWhite, -3.70, 0.40 + 0.18, -4.32));
+    recFurn.add(makeBox(0.42, 0.32, 0.12, fabricAnthracite, -2.0, 0.50, -2.92));
+    recFurn.add(makeBox(0.42, 0.32, 0.12, fabricWarmGrey, -2.8, 0.50, -2.92));
+    recFurn.add(makeBox(1.20, 0.04, 0.60, woodOakNatural, -2.4, 0.32, -4.25));
+    recFurn.add(makeBox(0.04, 0.30, 0.52, metalMatteBlack, -2.85, 0.15, -4.25));
+    recFurn.add(makeBox(0.04, 0.30, 0.52, metalMatteBlack, -1.95, 0.15, -4.25));
+    recFurn.add(makeBox(2.4, 0.26, 0.34, woodDarkWalnut, -2.5, 0.45, -5.6));
+    recFurn.add(makeBox(1.6, 0.92, 0.04, screenBlack, -2.5, 1.25, -5.72));
+    recFurn.add(makeBox(1.70, 0.05, 0.85, woodOakNatural, 1.6, 0.74, -6.2));
+    recFurn.add(makeBox(0.05, 0.71, 0.05, metalMatteBlack, 0.85, 0.71 / 2, -6.52));
+    recFurn.add(makeBox(0.05, 0.71, 0.05, metalMatteBlack, 2.35, 0.71 / 2, -6.52));
+    recFurn.add(makeBox(0.05, 0.71, 0.05, metalMatteBlack, 0.85, 0.71 / 2, -5.88));
+    recFurn.add(makeBox(0.05, 0.71, 0.05, metalMatteBlack, 2.35, 0.71 / 2, -5.88));
+    [-0.45, 0.0, 0.45].forEach(dx => {
+      recFurn.add(makeBox(0.40, 0.44, 0.40, fabricOffWhite, 1.6 + dx, 0.22, -6.72));
+      recFurn.add(makeBox(0.40, 0.38, 0.04, woodDarkWalnut, 1.6 + dx, 0.44 + 0.19, -6.90));
+      recFurn.add(makeBox(0.40, 0.44, 0.40, fabricOffWhite, 1.6 + dx, 0.22, -5.68));
+      recFurn.add(makeBox(0.40, 0.38, 0.04, woodDarkWalnut, 1.6 + dx, 0.44 + 0.19, -5.50));
+    });
+    furnitureGroup.add(recFurn);
+
+    const livFurn = new THREE.Group();
+    livFurn.add(makeBox(2.5, 0.015, 1.9, rugBeige, 1.95, 0.008, -2.9));
+    livFurn.add(makeBox(2.2, 0.40, 0.82, fabricOffWhite, 1.95, 0.20, -2.1));
+    livFurn.add(makeBox(2.2, 0.38, 0.18, fabricOffWhite, 1.95, 0.40 + 0.19, -1.78));
+    livFurn.add(makeBox(0.18, 0.24, 0.82, fabricOffWhite, 0.94, 0.40 + 0.12, -2.1));
+    livFurn.add(makeBox(0.18, 0.24, 0.82, fabricOffWhite, 2.96, 0.40 + 0.12, -2.1));
+    const rMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.32, 24), woodOakNatural);
+    rMesh.position.set(1.95, 0.16, -3.0);
+    livFurn.add(rMesh);
+    livFurn.add(makeBox(2.0, 0.24, 0.30, woodDarkWalnut, 1.95, 0.45, -4.35));
+    livFurn.add(makeBox(1.35, 0.82, 0.03, screenBlack, 1.95, 1.15, -4.45));
+    const lampM = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.5, 12), metalMatteBlack);
+    lampM.position.set(3.35, 0.75, -2.0);
+    livFurn.add(lampM);
+    const shadeM = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+    shadeM.position.set(3.35, 1.45, -2.0);
+    livFurn.add(shadeM);
+    furnitureGroup.add(livFurn);
+
+    const kitFurn = new THREE.Group();
+    const counterMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.15, metalness: 0.1 });
+    kitFurn.add(makeBox(3.0, 0.88, 0.62, woodDarkWalnut, 2.2, 0.44, 2.14));
+    kitFurn.add(makeBox(3.04, 0.05, 0.64, counterMat, 2.2, 0.88 + 0.025, 2.14));
+    kitFurn.add(makeBox(0.65, 0.02, 0.42, metalMatteBlack, 1.4, 0.91, 2.14));
+    const kTap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 12), chromeMaterial);
+    kTap.position.set(1.4, 1.04, 2.24);
+    kitFurn.add(kTap);
+    kitFurn.add(makeBox(0.65, 0.015, 0.45, new THREE.MeshStandardMaterial({ color: 0x0a0a0a }), 2.6, 0.91, 2.14));
+    kitFurn.add(makeBox(0.72, 2.1, 0.65, new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3 }), 3.64, 1.05, 1.2));
+    kitFurn.add(makeBox(2.2, 0.65, 0.34, woodOakNatural, 1.8, 1.65, 2.26));
+    furnitureGroup.add(kitFurn);
+
+    const brFurn = new THREE.Group();
+    brFurn.add(makeBox(1.7, 0.30, 2.05, woodOakNatural, 2.05, 0.15, 3.65));
+    brFurn.add(makeBox(1.6, 0.22, 1.95, fabricOffWhite, 2.05, 0.30 + 0.11, 3.65));
+    brFurn.add(makeBox(2.5, 0.92, 0.08, fabricAnthracite, 2.05, 0.46, 2.58));
+    brFurn.add(makeBox(0.55, 0.14, 0.38, new THREE.MeshStandardMaterial({ color: 0xffffff }), 1.6, 0.49, 2.85));
+    brFurn.add(makeBox(0.55, 0.14, 0.38, new THREE.MeshStandardMaterial({ color: 0xffffff }), 2.5, 0.49, 2.85));
+    brFurn.add(makeBox(0.40, 0.18, 0.32, woodOakNatural, 0.95, 0.35, 2.75));
+    brFurn.add(makeBox(0.40, 0.18, 0.32, woodOakNatural, 3.15, 0.35, 2.75));
+    brFurn.add(makeBox(2.2, 2.1, 0.58, woodDarkWalnut, 1.4, 1.05, 5.08));
+    furnitureGroup.add(brFurn);
+
+    const mbrFurn = new THREE.Group();
+    mbrFurn.add(makeBox(1.9, 0.30, 2.1, woodOakNatural, 1.1, 0.15, 7.3));
+    mbrFurn.add(makeBox(1.8, 0.24, 2.0, fabricOffWhite, 1.1, 0.30 + 0.12, 7.3));
+    mbrFurn.add(makeBox(2.9, 0.95, 0.1, fabricAnthracite, 1.1, 0.47, 6.22));
+    mbrFurn.add(makeBox(0.65, 0.15, 0.40, new THREE.MeshStandardMaterial({ color: 0xffffff }), 0.6, 0.52, 6.5));
+    mbrFurn.add(makeBox(0.65, 0.15, 0.40, new THREE.MeshStandardMaterial({ color: 0xffffff }), 1.6, 0.52, 6.5));
+    mbrFurn.add(makeBox(1.7, 0.10, 1.25, fabricWarmGrey, 1.1, 0.48, 7.6));
+    mbrFurn.add(makeBox(0.44, 0.20, 0.34, woodOakNatural, -0.05, 0.35, 6.35));
+    mbrFurn.add(makeBox(0.44, 0.20, 0.34, woodOakNatural, 2.25, 0.35, 6.35));
+    mbrFurn.add(makeBox(0.58, 2.2, 2.6, woodDarkWalnut, -0.85, 1.1, 7.4));
+    mbrFurn.add(makeBox(0.72, 0.38, 0.72, fabricAnthracite, 2.6, 0.19, 8.2));
+    mbrFurn.add(makeBox(0.72, 0.42, 0.14, fabricAnthracite, 2.6, 0.38 + 0.21, 8.5));
+    furnitureGroup.add(mbrFurn);
+
+    const balcFurn = new THREE.Group();
+    balcFurn.add(makeBox(0.55, 0.38, 0.55, metalMatteBlack, 3.85, 0.19, 6.6));
+    balcFurn.add(makeBox(0.55, 0.38, 0.55, metalMatteBlack, 3.85, 0.19, 7.8));
+    const bTable = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.45, 16), metalMatteBlack);
+    bTable.position.set(3.85, 0.225, 7.2);
+    balcFurn.add(bTable);
+    const pPot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.4, 16), ceramicWhite);
+    pPot.position.set(3.7, 0.2, 8.4);
+    balcFurn.add(pPot);
+    const pLeaf = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshStandardMaterial({ color: 0x2e4f20 }));
+    pLeaf.position.set(3.7, 0.52, 8.4);
+    balcFurn.add(pLeaf);
+    furnitureGroup.add(balcFurn);
+
+    // --- 3D Labels ---
+    function create3DLabel(textAr, textDims, x, z, color = '#38bdf8') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.roundRect(10, 10, 492, 140, 24);
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 44px Cairo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(textAr, 256, 68);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 28px Inter, sans-serif';
+      ctx.fillText(textDims, 256, 115);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      const spriteMat = new THREE.SpriteMaterial({ map: texture, transparent: true });
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.scale.set(2.4, 0.75, 1);
+      sprite.position.set(x, 1.6, z);
+      apartmentGroup.add(sprite);
+      return sprite;
+    }
+
+    create3DLabel('الاستقبال', '7.61m x 6.10m', -1.5, -5.2, '#3b82f6');
+    create3DLabel('صالة المعيشة', '3.88m x 3.22m', 1.95, -3.0, '#06b6d4');
+    create3DLabel('الحمام (الركن الشمالي الشرقي)', '3.90m x 2.02m', 1.95, -0.4, '#f59e0b');
+    create3DLabel('المطبخ', '4.01m x 1.90m', 2.0, 1.5, '#10b981');
+    create3DLabel('غرفة النوم', '4.00m x 2.95m', 2.05, 3.9, '#6366f1');
+    create3DLabel('غرفة النوم الرئيسية', '4.38m x 3.52m', 1.0, 7.15, '#a855f7');
+    create3DLabel('البلكونة', '1.15m x 4.20m', 3.9, 7.15, '#f43f5e');
+
+    const groundGeo = new THREE.PlaneGeometry(60, 60);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x070b14, roughness: 0.95 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.02;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const gridHelper = new THREE.GridHelper(60, 60, 0x1e293b, 0x0f172a);
+    gridHelper.position.y = -0.01;
+    scene.add(gridHelper);
+
+    // --- Controls & Logic ---
+    let targetCameraPos = camera.position.clone();
+    let targetLookAt = controls.target.clone();
+
+    function smoothlyMoveCamera(pos, target, duration = 1100) {
+      targetCameraPos.copy(pos);
+      targetLookAt.copy(target);
+      const startTime = performance.now();
+      const startPos = camera.position.clone();
+      const startTarget = controls.target.clone();
+
+      function animateCam(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - Math.pow(1 - progress, 3);
+
+        camera.position.lerpVectors(startPos, targetCameraPos, ease);
+        controls.target.lerpVectors(startTarget, targetLookAt, ease);
+
+        if (progress < 1) requestAnimationFrame(animateCam);
+      }
+      requestAnimationFrame(animateCam);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      setTimeout(() => { toast.style.opacity = '0'; }, 3000);
+    }
+
+    let isFurnitureVisible = true;
+    const btnToggleFurniture = document.getElementById('btn-toggle-furniture');
+    const furnitureBtnText = document.getElementById('furniture-btn-text');
+    if (btnToggleFurniture) {
+      btnToggleFurniture.addEventListener('click', () => {
+        isFurnitureVisible = !isFurnitureVisible;
+        furnitureGroup.visible = isFurnitureVisible;
+        if (isFurnitureVisible) {
+          furnitureBtnText.textContent = 'الأثاث: معروض';
+          btnToggleFurniture.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30 transition-all flex items-center gap-1 shadow';
+          showToast('تم إظهار الفرش المينيماليزم');
+        } else {
+          furnitureBtnText.textContent = 'الأثاث: مخفي';
+          btnToggleFurniture.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-400 hover:text-white transition-all flex items-center gap-1';
+          showToast('تم إخفاء الأثاث لرؤية الشقة فارغة بالكامل');
+        }
+      });
+    }
+
+    const controlPanel = document.getElementById('control-panel');
+    const btnCloseMenu = document.getElementById('btn-close-menu');
+    const btnOpenMenu = document.getElementById('btn-open-menu');
+    const btnToggleMenu = document.getElementById('btn-toggle-menu');
+    const toggleMenuText = document.getElementById('toggle-menu-text');
+    const toggleMenuIcon = document.getElementById('toggle-menu-icon');
+    let isMenuOpen = true;
+
+    function setMenuState(open) {
+      isMenuOpen = open;
+      if (isMenuOpen) {
+        controlPanel.classList.remove('hidden');
+        btnOpenMenu.classList.add('hidden');
+        if (toggleMenuText) toggleMenuText.textContent = 'إخفاء القائمة';
+        if (toggleMenuIcon) toggleMenuIcon.className = 'fa-solid fa-eye-slash';
+      } else {
+        controlPanel.classList.add('hidden');
+        btnOpenMenu.classList.remove('hidden');
+        if (toggleMenuText) toggleMenuText.textContent = 'إظهار القائمة';
+        if (toggleMenuIcon) toggleMenuIcon.className = 'fa-solid fa-bars';
+        showToast('تم إخفاء القائمة لتصفح الشقة بكامل الشاشة');
+      }
+    }
+    if (btnCloseMenu) btnCloseMenu.addEventListener('click', () => setMenuState(false));
+    if (btnOpenMenu) btnOpenMenu.addEventListener('click', () => setMenuState(true));
+    if (btnToggleMenu) btnToggleMenu.addEventListener('click', () => setMenuState(!isMenuOpen));
+
+    document.getElementById('btn-view-iso').addEventListener('click', () => {
+      smoothlyMoveCamera(new THREE.Vector3(16, 22, 24), new THREE.Vector3(0, 0.5, 0));
+      showToast('منظور إيزومتري شامل');
+    });
+    document.getElementById('btn-view-top').addEventListener('click', () => {
+      smoothlyMoveCamera(new THREE.Vector3(0, 32, 0.01), new THREE.Vector3(0, 0, 0));
+      showToast('المسقط الأفقي الرأسي (Top-Down Plan)');
+    });
+    document.getElementById('btn-view-bath').addEventListener('click', () => {
+      smoothlyMoveCamera(new THREE.Vector3(5.5, 3.5, 1.2), new THREE.Vector3(3.0, 0.6, -0.8));
+      showToast('تكبير مباشر على الحمام والركن الشمالي الشرقي');
+    });
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+      smoothlyMoveCamera(new THREE.Vector3(16, 22, 24), new THREE.Vector3(0, 0.5, 0));
+    });
+
+    const roomPositions = {
+      reception: { cam: new THREE.Vector3(-2.0, 10, -5.0), target: new THREE.Vector3(-1.5, 0.5, -5.2), name: 'الاستقبال وسفرة الطعام' },
+      living: { cam: new THREE.Vector3(4.5, 8, -3.0), target: new THREE.Vector3(1.95, 0.5, -3.0), name: 'صالة المعيشة' },
+      toilet: { cam: new THREE.Vector3(5.5, 3.5, 1.2), target: new THREE.Vector3(3.0, 0.6, -0.8), name: 'الحمام' },
+      kitchen: { cam: new THREE.Vector3(4.5, 6.0, 2.0), target: new THREE.Vector3(2.0, 0.5, 1.5), name: 'المطبخ' },
+      bedroom: { cam: new THREE.Vector3(4.5, 7.0, 4.5), target: new THREE.Vector3(2.05, 0.5, 3.9), name: 'غرفة النوم' },
+      master: { cam: new THREE.Vector3(3.5, 8.0, 8.0), target: new THREE.Vector3(1.0, 0.5, 7.15), name: 'غرفة النوم الرئيسية' },
+      balcony: { cam: new THREE.Vector3(5.5, 5.0, 7.5), target: new THREE.Vector3(3.9, 0.5, 7.15), name: 'البلكونة' },
+      corridor: { cam: new THREE.Vector3(-2.0, 9.0, 2.0), target: new THREE.Vector3(-0.6, 0.5, 2.0), name: 'الطرقة' }
+    };
+    document.querySelectorAll('.room-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const rKey = btn.getAttribute('data-room');
+        const data = roomPositions[rKey];
+        if (data) {
+          smoothlyMoveCamera(data.cam, data.target);
+          showToast(`الانتقال إلى: ${data.name}`);
+        }
+      });
+    });
+
+    const btnWallLow = document.getElementById('btn-wall-low');
+    const btnWallHigh = document.getElementById('btn-wall-high');
+    const wallLabel = document.getElementById('wall-height-label');
+
+    function updateWallHeight(h) {
+      currentWallHeight = h;
+      allWallMeshes.forEach(mesh => {
+        mesh.scale.y = h / 1.2;
+        mesh.position.y = (h / 2);
+      });
+      allColumnMeshes.forEach(col => {
+        col.scale.y = (h + 0.05) / 1.25;
+        col.position.y = (h + 0.05) / 2;
+      });
+    }
+
+    btnWallLow.addEventListener('click', () => {
+      updateWallHeight(1.2);
+      btnWallLow.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition-all';
+      btnWallHigh.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-all';
+      wallLabel.textContent = '1.2 متر (مكشوف لرؤية الفرش)';
+    });
+
+    btnWallHigh.addEventListener('click', () => {
+      updateWallHeight(2.8);
+      btnWallHigh.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition-all';
+      btnWallLow.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-all';
+      wallLabel.textContent = '2.8 متر (كامل)';
+    });
+
+    let isDay = true;
+    const btnToggleLight = document.getElementById('btn-toggle-light');
+    btnToggleLight.addEventListener('click', () => {
+      isDay = !isDay;
+      if (isDay) {
+        ambientLight.intensity = 0.82;
+        dirLight.intensity = 1.25;
+        dirLight.color.setHex(0xfff7ed);
+        scene.background.setHex(0x0b1120);
+        btnToggleLight.textContent = 'تبديل للإضاءة الدافئة';
+      } else {
+        ambientLight.intensity = 0.45;
+        dirLight.intensity = 0.85;
+        dirLight.color.setHex(0xfde68a);
+        scene.background.setHex(0x050b14);
+        btnToggleLight.textContent = 'تبديل للإضاءة النهارية';
+      }
+    });
+
+    document.getElementById('btn-screenshot').addEventListener('click', () => {
+      renderer.render(scene, camera);
+      const dataUrl = renderer.domElement.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.download = 'Apartment_3D_Furnished.png';
+      link.href = dataUrl;
+      link.click();
+      showToast('تم تحميل لقطة ثلاثية الأبعاد عالية الدقة للشقة');
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+  </script>
+</body>
+</html>

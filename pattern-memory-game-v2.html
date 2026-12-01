@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pattern Memory</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1c2333;--mute:#7b859b;--line:#e3e8f2;--accent:#4f6bff;--accent2:#7a5cff;--ok:#22b573;--bad:#ef4d5e;--off:#e6ebf5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px 24px}
+.app{width:100%;max-width:520px;display:flex;flex-direction:column;gap:16px}
+header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+header p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;transition:transform .3s}
+.stat small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.8px}
+.stat b{font-size:20px;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:6px;background:var(--off);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s ease}
+.status{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;font-weight:600;border-radius:12px;padding:8px 12px;background:var(--card);border:1px solid var(--line);transition:background .3s,color .3s,border-color .3s}
+.status.ok{background:#e8f8f0;color:#12804f;border-color:#b6e8d0}
+.status.bad{background:#fdecee;color:#b3283a;border-color:#f6c3ca}
+.board{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(10px,3vw,18px);box-shadow:0 8px 30px rgba(40,60,120,.07)}
+.grid{display:grid;grid-template-columns:repeat(9,1fr);gap:clamp(4px,1.6vw,9px)}
+.c{aspect-ratio:1;border-radius:50%;border:0;padding:0;background:var(--off);cursor:pointer;transition:background .25s,transform .2s,box-shadow .25s;position:relative}
+.c:hover:not(:disabled){transform:scale(1.08)}
+.c:disabled{cursor:default}
+.c.lit{background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 3px 10px rgba(79,107,255,.4);transform:scale(1.04)}
+.c.sel{background:var(--accent);box-shadow:0 3px 10px rgba(79,107,255,.35);transform:scale(1.04)}
+.c.right{background:var(--ok);box-shadow:0 3px 10px rgba(34,181,115,.4)}
+.c.wrong{background:var(--bad)}
+.c.missed{background:var(--off);box-shadow:inset 0 0 0 3px var(--ok)}
+.actions{display:flex;gap:10px}
+.btn{flex:1;font:inherit;font-weight:700;font-size:16px;padding:14px;border:0;border-radius:14px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));cursor:pointer;transition:opacity .25s,transform .15s,box-shadow .25s;box-shadow:0 6px 18px rgba(79,107,255,.3)}
+.btn:active{transform:scale(.98)}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none;flex:0 0 auto;padding:14px 18px}
+.btn[hidden]{display:none}
+.pick{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px rgba(40,60,120,.07)}
+.pick h2{margin:0 0 4px;font-size:17px}
+.dbtn{font:inherit;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:14px 16px;cursor:pointer;transition:transform .15s,border-color .25s,box-shadow .25s;color:var(--ink)}
+.dbtn:hover{transform:translateY(-1px);border-color:var(--accent);box-shadow:0 4px 14px rgba(79,107,255,.15)}
+.dbtn b{display:block;font-size:16px}.dbtn span{color:var(--mute);font-size:12px}
+.dbtn.easy b{color:#12804f}.dbtn.medium b{color:#b9770e}.dbtn.hard b{color:#b3283a}
+[hidden]{display:none!important}
+.foot{color:var(--mute);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<main class="app">
+  <header><h1>Pattern Memory</h1><p>Study the pattern, then rebuild it from memory. No timer.</p></header>
+  <section class="pick" id="pick"><h2>Choose difficulty</h2><button class="dbtn easy" data-d="easy"><b>Easy</b><span>100 levels · 3 to 24 circles</span></button><button class="dbtn medium" data-d="medium"><b>Medium</b><span>100 levels · 6 to 38 circles</span></button><button class="dbtn hard" data-d="hard"><b>Hard</b><span>100 levels · 10 to 55 circles</span></button></section>
+  <div id="game" hidden>
+  <section class="stats">
+    <div class="stat"><small id="dname">Level</small><b id="lvl">1</b><span style="color:var(--mute);font-size:12px"> / 100</span></div>
+    <div class="stat"><small>Score</small><b id="score">0</b></div>
+    <div class="stat"><small>Targets</small><b id="tcount">0</b></div>
+  </section>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="status" id="status">Press Start to begin.</div>
+  <section class="board"><div class="grid" id="grid" role="grid" aria-label="9 by 9 circle grid"></div></section>
+  <div class="actions">
+    <button class="btn" id="start">Start</button>
+    <button class="btn" id="ready" hidden>Ready</button>
+    <button class="btn" id="check" hidden>Check</button>
+    <button class="btn" id="next" hidden>Next level</button>
+    <button class="btn" id="retry" hidden>Try again</button>
+    <button class="btn sec" id="clear" hidden>Clear</button>
+    <button class="btn sec" id="restart" hidden>Restart level 1</button>
+    <button class="btn sec" id="change" hidden>Change difficulty</button>
+  </div>
+  </div>
+  <div class="foot">Score = total circles recalled correctly. Progress is saved on this device.</div>
+</main>
+<script>
+(function(){
+  var N=9, TOTAL=N*N, MAXLV=100, KEY='patternMemory.v2', diff=null;
+  var RANGE={easy:[3,24],medium:[6,38],hard:[10,55]};
+  var $=function(id){return document.getElementById(id)};
+  var gridEl=$('grid'), cells=[], target=[], picks=[];
+  var level=1, score=0, phase='idle';
+  var btn={start:$('start'),ready:$('ready'),check:$('check'),next:$('next'),retry:$('retry'),clear:$('clear'),restart:$('restart'),change:$('change')};
+
+  function load(){level=1;score=0;try{var s=JSON.parse(localStorage.getItem(KEY+'.'+diff));if(s&&s.level>=1&&s.level<=MAXLV){level=s.level;score=s.score||0}}catch(e){}}
+  function save(){try{localStorage.setItem(KEY+'.'+diff,JSON.stringify({level:level,score:score}))}catch(e){}}
+
+  function countFor(l){var g=RANGE[diff||'easy'];return Math.round(g[0]+(l-1)*(g[1]-g[0])/(MAXLV-1))}
+
+  function makePattern(l){
+    var k=countFor(l), set={}, list=[], i;
+    // mix of connected clusters and scattered cells
+    var clustered=Math.round(k*0.5);
+    var cur=Math.floor(Math.random()*TOTAL);
+    set[cur]=1;list.push(cur);
+    while(list.length<clustered){
+      var base=list[Math.floor(Math.random()*list.length)];
+      var r=Math.floor(base/N),c=base%N,d=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(Math.random()*4)];
+      var nr=r+d[0],nc=c+d[1];
+      if(nr<0||nc<0||nr>=N||nc>=N)continue;
+      var id=nr*N+nc;
+      if(!set[id]){set[id]=1;list.push(id)}
+    }
+    while(list.length<k){
+      i=Math.floor(Math.random()*TOTAL);
+      if(!set[i]){set[i]=1;list.push(i)}
+    }
+    return list.sort(function(a,b){return a-b});
+  }
+
+  function build(){
+    for(var i=0;i<TOTAL;i++){
+      var b=document.createElement('button');
+      b.className='c';b.type='button';b.disabled=true;
+      b.setAttribute('aria-label','circle '+(Math.floor(i/N)+1)+','+(i%N+1));
+      (function(i){b.addEventListener('click',function(){toggle(i)})})(i);
+      gridEl.appendChild(b);cells.push(b);
+    }
+  }
+  function resetCells(){cells.forEach(function(c){c.className='c';c.disabled=true})}
+  function setStatus(t,cls){var s=$('status');s.textContent=t;s.className='status'+(cls?' '+cls:'')}
+  function show(){
+    Object.keys(btn).forEach(function(k){btn[k].hidden=true});
+    var p=phase;
+    if(p==='idle')btn.start.hidden=false;
+    if(p==='study')btn.ready.hidden=false;
+    if(p==='recall'){btn.check.hidden=false;btn.clear.hidden=false}
+    if(p==='pass')btn.next.hidden=false;
+    if(p==='fail'){btn.retry.hidden=false}
+    if(p==='won'){btn.restart.hidden=false}
+    if(p==='idle'&&(level>1||score>0))btn.restart.hidden=false;
+    if(p==='idle'||p==='pass'||p==='fail'||p==='won')btn.change.hidden=false;
+    $('dname').textContent=diff.charAt(0).toUpperCase()+diff.slice(1)+' level';$('lvl').textContent=level;$('score').textContent=score;
+    $('tcount').textContent=countFor(level);
+    $('prog').style.width=((level-1)/MAXLV*100)+'%';
+  }
+  function startRound(){
+    target=makePattern(level);picks=[];resetCells();
+    target.forEach(function(i){cells[i].classList.add('lit')});
+    phase='study';
+    setStatus('Memorize the '+target.length+' lit circles, then press Ready.');
+    show();
+  }
+  function ready(){
+    resetCells();
+    cells.forEach(function(c){c.disabled=false});
+    phase='recall';
+    setStatus('Tap the circles you remember ('+0+' / '+target.length+').');
+    show();
+  }
+  function toggle(i){
+    if(phase!=='recall')return;
+    var p=picks.indexOf(i);
+    if(p>=0){picks.splice(p,1);cells[i].classList.remove('sel')}
+    else{picks.push(i);cells[i].classList.add('sel')}
+    setStatus('Tap the circles you remember ('+picks.length+' / '+target.length+').');
+  }
+  function clearPicks(){picks.forEach(function(i){cells[i].classList.remove('sel')});picks=[];setStatus('Tap the circles you remember (0 / '+target.length+').')}
+  function check(){
+    var ok=true,i;
+    for(i=0;i<TOTAL;i++){
+      var t=target.indexOf(i)>=0,s=picks.indexOf(i)>=0;
+      cells[i].disabled=true;cells[i].classList.remove('sel');
+      if(t&&s)cells[i].classList.add('right');
+      else if(s&&!t){cells[i].classList.add('wrong');ok=false}
+      else if(t&&!s){cells[i].classList.add('missed');ok=false}
+    }
+    if(ok){
+      score+=target.length;
+      if(level>=MAXLV){phase='won';setStatus('Perfect. You cleared all 100 '+diff+' levels! Final score: '+score,'ok');level=MAXLV;try{localStorage.removeItem(KEY+'.'+diff)}catch(e){}}
+      else{phase='pass';setStatus('Correct! +'+target.length+' points.','ok');level++;save()}
+    }else{
+      phase='fail';
+      setStatus('Not quite. Green rings show circles you missed, red are extra.','bad');
+    }
+    show();
+    if(phase==='pass'){$('lvl').textContent=level-1}
+  }
+  function restart(){level=1;score=0;phase='idle';try{localStorage.removeItem(KEY+'.'+diff)}catch(e){}resetCells();setStatus('Press Start to begin.');show()}
+
+  btn.start.onclick=startRound;
+  btn.ready.onclick=ready;
+  btn.check.onclick=check;
+  btn.clear.onclick=clearPicks;
+  btn.next.onclick=startRound;
+  btn.retry.onclick=startRound; // new pattern of the same level
+  btn.restart.onclick=restart;
+  function choose(d){
+    diff=d;load();phase='idle';resetCells();
+    $('pick').hidden=true;$('game').hidden=false;
+    setStatus(level>1?'Welcome back. Press Start to play '+d+' level '+level+'.':'Press Start to begin.');
+    show();
+  }
+  btn.change.onclick=function(){$('game').hidden=true;$('pick').hidden=false;resetCells()};
+  Array.prototype.forEach.call(document.querySelectorAll('.dbtn'),function(b){b.onclick=function(){choose(b.getAttribute('data-d'))}});
+  build();
+  window.__pm={countFor:countFor,makePattern:makePattern,setLevel:function(l){level=l;show()},choose:choose,target:function(){return target}};
+})();
+</script>
+</body>
+</html>

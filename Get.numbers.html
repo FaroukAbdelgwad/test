@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>لعبة تقوية الذاكرة</title>
+<style>
+    :root {
+        --page: #ffffff;
+        --ink: #251f21;
+        --ink-2: #585254;
+        --ink-4: #c0bebf;
+        --hairline: #eae9ea;
+        --teal: #73a89a;
+        --red: #ed313e;
+        --raised: #f4efec;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; background: var(--page); }
+
+    body {
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "SF Arabic", "Segoe UI", "Noto Sans Arabic", "Helvetica Neue", Arial, sans-serif;
+        font-size: 14px;
+        line-height: 24px;
+        -webkit-text-size-adjust: 100%;
+    }
+
+    button { font-family: inherit; touch-action: manipulation; }
+
+    .page { max-width: 720px; margin: 0 auto; padding: 28px 24px 40px; }
+
+    h1 { margin: 0 0 10px; font-size: clamp(24px, 6.4vw, 34px); font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+    .fact { margin: 0 0 16px; color: var(--ink-2); font-size: 14px; }
+    .intro { margin: 0 0 30px; font-size: 15px; line-height: 27px; }
+
+    .label { margin: 0; color: var(--ink-2); font-size: 13px; }
+    .h2 { margin: 2px 0 14px; font-size: 20px; font-weight: 600; line-height: 1.4; }
+
+    .dots { display: flex; gap: 8px; padding: 2px 0 16px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--hairline); }
+    .dot.ok { background: var(--teal); border-color: var(--teal); }
+    .dot.bad { background: var(--red); border-color: var(--red); }
+    .dot.now { border-color: var(--ink); }
+
+    .levels { display: grid; gap: 10px; }
+
+    .level {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        width: 100%;
+        min-height: 64px;
+        padding: 14px 18px;
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+        background: var(--page);
+        color: var(--ink);
+        text-align: start;
+        cursor: pointer;
+    }
+    .level:hover { border-color: var(--ink-2); }
+    .level:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+    .level-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .level-name { font-size: 17px; font-weight: 600; }
+    .level-meta { font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+    .level-hint { font-size: 13px; color: var(--ink-2); }
+    .level-best { font-size: 13px; font-weight: 600; color: var(--teal); }
+
+    .board { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 2px 0 8px; }
+    .prompt { margin: 0; max-width: 40ch; color: var(--ink-2); font-size: 14px; line-height: 24px; text-align: center; }
+
+    .num {
+        width: 100%;
+        padding: 22px 16px;
+        border-radius: 24px;
+        background: var(--raised);
+        font-size: clamp(32px, 10vw, 52px);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.05em;
+        line-height: 1.2;
+        text-align: center;
+        direction: ltr;
+    }
+    .num[data-len="6"] { font-size: clamp(28px, 8.5vw, 46px); }
+    .num[data-len="8"] { font-size: clamp(24px, 7.5vw, 40px); }
+    .num.small { padding: 16px; }
+
+    .slots { display: flex; width: 100%; gap: 4px; direction: ltr; }
+    .slot {
+        flex: 1 1 0;
+        max-width: 44px;
+        min-height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        font-size: 20px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+    .slot.filled { border-color: var(--ink); }
+
+    .keypad {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+        max-width: 320px;
+        direction: ltr;
+    }
+    .key {
+        min-height: 52px;
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        background: var(--page);
+        color: var(--ink);
+        font-size: 20px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+    }
+    .key:hover { border-color: var(--ink-2); }
+    .key:active { background: var(--raised); }
+    .key:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+    .key.action { font-size: 15px; }
+    .key.ready { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+    .key:disabled { color: var(--ink-4); border-color: var(--hairline); background: var(--page); cursor: default; }
+
+    .btn {
+        min-height: 48px;
+        padding: 0 26px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn.primary { background: var(--ink); color: #ffffff; }
+    .btn.primary:hover { background: #3b3335; }
+    .btn.secondary { background: var(--page); color: var(--ink); border-color: var(--hairline); }
+    .btn.secondary:hover { border-color: var(--ink-2); }
+    .btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+    .verdict { margin: 0; font-size: 24px; font-weight: 600; }
+    .verdict.ok { color: var(--teal); }
+    .verdict.bad { color: var(--red); }
+    .verdict-text { margin: 0; max-width: 34ch; font-size: 17px; line-height: 27px; text-align: center; }
+    .score { margin: 0; font-size: clamp(36px, 12vw, 52px); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; max-width: 340px; }
+    @media (max-width: 430px) { .actions { flex-direction: column; align-items: stretch; } }
+
+    .foot { margin-top: 34px; color: var(--ink-2); font-size: 13px; }
+
+    @media (min-width: 768px) {
+        .page { padding: 36px 36px 48px; }
+        .levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .board { gap: 20px; }
+    }
+</style>
+</head>
+<body>
+<main class="page">
+    <header>
+        <h1>لعبة تقوية الذاكرة</h1>
+        <p class="fact">3 مستويات، 5 جولات في كل واحد</p>
+        <p class="intro">رقم يظهرلك على الشاشة. دوس «مستعد» لما تكون جاهز، وهو يختفي، وتكتبه من ذاكرتك.</p>
+    </header>
+    <section id="game" aria-live="polite"></section>
+    <p class="foot">اللعبة كلها جوه الصفحة، مفيش حاجة بتتسجل ولا بتتبعت.</p>
+</main>
+<script>
+    var ROUNDS = 5;
+    var LEVELS = [
+        { id: 'easy', name: 'سهل', digits: 4, hint: 'من غير أرقام متكررة' },
+        { id: 'medium', name: 'متوسط', digits: 6, hint: '6 أرقام، ممكن تتكرر' },
+        { id: 'hard', name: 'صعب', digits: 8, hint: '8 أرقام، ممكن تتكرر' }
+    ];
+
+    var state = { phase: 'pick', level: null, round: 0, number: '', entry: '', results: [], best: {} };
+    var game = document.getElementById('game');
+
+    function levelInfo(id) {
+        for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id) return LEVELS[i];
+        return LEVELS[0];
+    }
+
+    function makeNumber(digits, distinct) {
+        var first = '123456789';
+        var out = first.charAt(Math.floor(Math.random() * first.length));
+        while (out.length < digits) {
+            var digit = String(Math.floor(Math.random() * 10));
+            if (distinct && out.indexOf(digit) !== -1) continue;
+            out += digit;
+        }
+        return out;
+    }
+
+    function group(number) {
+        return number.replace(/(\d{2})(?=\d)/g, '$1 ');
+    }
+
+    function score() {
+        return state.results.filter(Boolean).length;
+    }
+
+    function verdictFor(value) {
+        if (value === ROUNDS) return 'ذاكرة حديد. جرّب المستوى اللي بعده.';
+        if (value === 4) return 'قريب جدًا. جولة كمان وهتجيبها كاملة.';
+        if (value === 3) return 'تمام. الرقم بيثبت في الدماغ كل ما تعيده.';
+        return 'البداية صعبة على الكل. جرّب المستوى السهل، وبعدها ارجع لهنا.';
+    }
+
+    function dots() {
+        var out = '<div class="dots" role="img" aria-label="' + state.results.length + ' من ' + ROUNDS + ' جولات خلصت">';
+        for (var i = 0; i < ROUNDS; i++) {
+            var cls = 'dot';
+            if (i < state.results.length) cls += state.results[i] ? ' ok' : ' bad';
+            else if (i === state.round) cls += ' now';
+            out += '<span class="' + cls + '"></span>';
+        }
+        return out + '</div>';
+    }
+
+    function levelList() {
+        var out = '<p class="label">المستوى</p><h2 class="h2">اختار مستوى</h2>';
+        out += '<p class="prompt" style="text-align:start;margin:0 0 14px">كل مستوى 5 جولات. الرقم بيكبر كل ما تطلع مستوى.</p>';
+        out += '<div class="levels">';
+        LEVELS.forEach(function (level) {
+            out += '<button type="button" class="level" data-act="level" data-level="' + level.id + '">';
+            out += '<span class="level-top"><span class="level-name">' + level.name + '</span>';
+            out += '<span class="level-meta">' + level.digits + ' أرقام</span></span>';
+            out += '<span class="level-hint">' + level.hint + '</span>';
+            if (state.best[level.id] !== undefined) {
+                out += '<span class="level-best">أحسن نتيجة: ' + state.best[level.id] + ' من ' + ROUNDS + '</span>';
+            }
+            out += '</button>';
+        });
+        return out + '</div>';
+    }
+
+    function roundHead() {
+        var info = levelInfo(state.level);
+        return '<p class="label">' + info.name + ' · صح ' + score() + '</p>' +
+            '<h2 class="h2">جولة ' + (state.round + 1) + ' من ' + ROUNDS + '</h2>';
+    }
+
+    function showView() {
+        var digits = levelInfo(state.level).digits;
+        return roundHead() + dots() +
+            '<div class="board">' +
+            '<p class="prompt">بص على الرقم كويس. لما تكون جاهز دوس «مستعد» وهيتشال.</p>' +
+            '<div class="num" data-len="' + digits + '">' + group(state.number) + '</div>' +
+            '<button type="button" class="btn primary" data-act="ready">مستعد</button>' +
+            '</div>';
+    }
+
+    function recallView() {
+        var digits = levelInfo(state.level).digits;
+        var out = roundHead() + dots() +
+            '<div class="board">' +
+            '<p class="prompt">اكتب الرقم اللي شفته من ذاكرتك.</p>' +
+            '<div class="slots">';
+        for (var i = 0; i < digits; i++) {
+            var filled = state.entry.charAt(i);
+            out += '<span class="slot' + (filled ? ' filled' : '') + '">' + filled + '</span>';
+        }
+        out += '</div><div class="keypad">';
+        ['1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (digit) {
+            out += '<button type="button" class="key" data-act="digit" data-digit="' + digit + '">' + digit + '</button>';
+        });
+        out += '<button type="button" class="key action" data-act="erase">امسح</button>';
+        out += '<button type="button" class="key" data-act="digit" data-digit="0">0</button>';
+        var full = state.entry.length === digits;
+        out += '<button type="button" class="key action' + (full ? ' ready' : '') + '" data-act="submit"' +
+            (full ? '' : ' disabled') + '>تأكيد</button>';
+        return out + '</div></div>';
+    }
+
+    function resultView() {
+        var digits = levelInfo(state.level).digits;
+        var correct = state.results[state.results.length - 1];
+        var out = roundHead() + dots() + '<div class="board">';
+        out += '<p class="verdict ' + (correct ? 'ok' : 'bad') + '">' + (correct ? 'صح عليك' : 'غلط') + '</p>';
+        if (!correct) out += '<p class="prompt">الصح كان</p>';
+        out += '<div class="num small" data-len="' + digits + '">' + group(state.number) + '</div>';
+        if (!correct) out += '<p class="prompt">إنت كتبت <bdi dir="ltr">' + group(state.entry) + '</bdi></p>';
+        out += '<button type="button" class="btn primary" data-act="next">' +
+            (state.round + 1 >= ROUNDS ? 'شوف نتيجتك' : 'الجولة اللي بعدها') + '</button>';
+        return out + '</div>';
+    }
+
+    function doneView() {
+        return '<p class="label">النتيجة</p><h2 class="h2">خلصت المستوى</h2>' +
+            '<div class="board">' +
+            '<p class="score">' + score() + ' من ' + ROUNDS + '</p>' +
+            '<p class="verdict-text">' + verdictFor(score()) + '</p>' +
+            '<div class="actions">' +
+            '<button type="button" class="btn primary" data-act="again">العب المستوى تاني</button>' +
+            '<button type="button" class="btn secondary" data-act="pick">غيّر المستوى</button>' +
+            '</div></div>';
+    }
+
+    function render() {
+        if (state.phase === 'pick') game.innerHTML = levelList();
+        else if (state.phase === 'show') game.innerHTML = showView();
+        else if (state.phase === 'recall') game.innerHTML = recallView();
+        else if (state.phase === 'result') game.innerHTML = resultView();
+        else game.innerHTML = doneView();
+    }
+
+    function start(id) {
+        state.level = id;
+        state.round = 0;
+        state.results = [];
+        state.entry = '';
+        state.number = makeNumber(levelInfo(id).digits, id === 'easy');
+        state.phase = 'show';
+        render();
+    }
+
+    function ready() {
+        state.entry = '';
+        state.phase = 'recall';
+        render();
+    }
+
+    function typeDigit(digit) {
+        if (state.entry.length >= levelInfo(state.level).digits) return;
+        state.entry += digit;
+        render();
+    }
+
+    function erase() {
+        state.entry = state.entry.slice(0, -1);
+        render();
+    }
+
+    function submit() {
+        if (state.entry.length !== levelInfo(state.level).digits) return;
+        state.results.push(state.entry === state.number);
+        state.phase = 'result';
+        render();
+    }
+
+    function next() {
+        if (state.round + 1 >= ROUNDS) {
+            var previous = state.best[state.level];
+            if (previous === undefined || score() > previous) state.best[state.level] = score();
+            state.phase = 'done';
+            render();
+            return;
+        }
+        state.round += 1;
+        state.entry = '';
+        state.number = makeNumber(levelInfo(state.level).digits, state.level === 'easy');
+        state.phase = 'show';
+        render();
+    }
+
+    function backToPick() {
+        state.phase = 'pick';
+        state.level = null;
+        state.results = [];
+        state.round = 0;
+        state.entry = '';
+        render();
+    }
+
+    game.addEventListener('click', function (event) {
+        var button = event.target.closest('button[data-act]');
+        if (!button || button.disabled) return;
+        var act = button.getAttribute('data-act');
+        if (act === 'level') start(button.getAttribute('data-level'));
+        else if (act === 'ready') ready();
+        else if (act === 'digit') typeDigit(button.getAttribute('data-digit'));
+        else if (act === 'erase') erase();
+        else if (act === 'submit') submit();
+        else if (act === 'next') next();
+        else if (act === 'again') start(state.level);
+        else if (act === 'pick') backToPick();
+    });
+
+    window.addEventListener('keydown', function (event) {
+        if (state.phase === 'recall') {
+            if (/^[0-9]$/.test(event.key)) { event.preventDefault(); typeDigit(event.key); }
+            else if (event.key === 'Backspace') { event.preventDefault(); erase(); }
+            else if (event.key === 'Enter') { event.preventDefault(); submit(); }
+        } else if (state.phase === 'show' && event.key === 'Enter') {
+            event.preventDefault();
+            ready();
+        }
+    });
+
+    render();
+</script>
+</body>
+</html>

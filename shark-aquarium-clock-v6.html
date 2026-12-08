@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Shark Aquarium</title>
+<style>
+html,body{margin:0;height:100%;background:#031a22;overflow:hidden;touch-action:manipulation}
+canvas{display:block;width:100vw;height:100vh;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#fs{position:fixed;top:12px;right:12px;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(10,40,50,.45);color:#fff;font-size:22px;cursor:pointer;backdrop-filter:blur(6px)}
+#hint{position:fixed;left:50%;bottom:7%;transform:translateX(-50%);padding:10px 18px;border-radius:20px;background:rgba(5,30,40,.55);color:#e8fbff;font:16px system-ui,sans-serif;text-align:center;transition:opacity 1.5s;pointer-events:none;backdrop-filter:blur(6px)}
+#hud{position:fixed;top:12px;right:64px;display:flex;gap:8px;direction:rtl}#hud div{padding:0 12px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(10,40,50,.5);color:#fff7d6;font:700 15px/44px system-ui,sans-serif;white-space:nowrap}#hud b{font-size:20px;margin-inline-start:6px;color:#ffd96a}#scn{position:fixed;top:62px;right:64px;max-width:60vw;padding:3px 10px;border-radius:10px;background:rgba(10,40,50,.45);color:#cfeaf2;font:600 12px system-ui,sans-serif;direction:rtl}@media(max-width:600px){#hud{top:10px;right:62px;flex-direction:column;gap:4px;align-items:flex-end}#hud div{height:24px;font:700 11px/24px system-ui,sans-serif;padding:0 8px;border-radius:9px}#hud b{font-size:13px;margin-inline-start:4px}#scn{top:130px;right:12px;font-size:10px;max-width:70vw}}</style></head><body>
+<canvas id="c"></canvas><div id="hud"><div>🦈 أكلت <b id="ce">0</b></div><div>🦈 القروش التانية أكلت <b id="cs">0</b></div></div><div id="scn"></div><button id="fs" title="Fullscreen (F)">⛶</button>
+<div id="hint">القرش صاحب التاج 👑 بتاعك: اسحب بصباعك أو حرّك الماوس أو الأسهم، وقرّبه من السمك عشان ياكله. تاب واحد بيرمي أكل، ودبل تاب (أو كليك يمين) يخليه يجري، ولو خرج من جنب الشاشة يدخل من الجنب التاني<br>Steer the crowned shark: drag, move the mouse, or arrow keys — tap to feed, double-tap (or right-click) to dash, and it wraps around the screen edges</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H,DPR,S;
+let dprCap=3;
+const MAXPX=2560; /* iOS/WebKit silently blanks canvases whose backing store is too large; keep every side well under the limit */
+function resize(){
+ W=innerWidth||document.documentElement.clientWidth||0;H=innerHeight||document.documentElement.clientHeight||0;
+ if(!W||!H){setTimeout(resize,250);W=W||360;H=H||640;}
+ DPR=Math.min(window.devicePixelRatio||1,dprCap);
+ if(W*DPR>MAXPX)DPR=MAXPX/W;
+ if(H*DPR>MAXPX)DPR=Math.min(DPR,MAXPX/H);
+ DPR=Math.max(.5,DPR);
+ cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);S=Math.min(W,H*1.6)/1000;ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,300));resize();
+cv.addEventListener('contextlost',e=>e.preventDefault());
+cv.addEventListener('contextrestored',()=>resize());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){resize();last=performance.now();}});
+/* watchdog: if the canvas is not actually painting (transparent center pixel), retry at DPR 1 */
+function paintWatch(){try{const px=ctx.getImageData(Math.floor(cv.width/2),Math.floor(cv.height/2),1,1).data;
+ if(px[3]===0){if(dprCap>1){dprCap=1;resize();setTimeout(paintWatch,1500);}else{showErr();}}}catch(e){}}
+setTimeout(paintWatch,2000);
+function showErr(){const h=document.getElementById('hint');if(h&&!h.dataset.err){h.dataset.err=1;h.style.opacity=1;h.textContent='العرض مش شغال على المتصفح ده — جرّب تفتح الملف في Chrome أو Safari';}}
+const R=(a,b)=>a+Math.random()*(b-a);
+setTimeout(()=>document.getElementById('hint').style.opacity=0,7000);
+function fs(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}
+document.getElementById('fs').onclick=e=>{e.stopPropagation();fs();};
+addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')fs();});
+// player control: the crowned shark follows finger / mouse / arrow keys
+const ptr={x:0,y:0,mouse:false,touch:false},keys={};
+addEventListener('pointermove',e=>{ptr.x=e.clientX;ptr.y=e.clientY;if(e.pointerType==='mouse')ptr.mouse=true;});
+const preTouchHead={x:0,y:0}; /* heading the crowned shark had just before a finger landed, so a tap does not erase it */
+addEventListener('pointerdown',e=>{const f=fish[0];if(f&&e.pointerType!=='mouse'){preTouchHead.x=f.tx-f.x;preTouchHead.y=f.ty-f.y;}ptr.x=e.clientX;ptr.y=e.clientY;if(e.pointerType==='mouse')ptr.mouse=true;else ptr.touch=true;});
+addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')ptr.touch=false;});
+addEventListener('pointercancel',()=>{ptr.touch=false;});
+addEventListener('keydown',e=>{const k=e.key&&e.key.length===1?e.key.toLowerCase():e.key;keys[k]=1;if(k&&(''+k).indexOf('Arrow')===0)e.preventDefault();});
+addEventListener('keyup',e=>{const k=e.key&&e.key.length===1?e.key.toLowerCase():e.key;keys[k]=0;});
+// sharks
+const SHADES=[{c1:'#4e7183'},{c1:'#3f6376'},{c1:'#5b7c8c'},{c1:'#37596b'},{c1:'#54758a'},{c1:'#446479'}];
+const fish=[];
+const SHARK_SZ=[1.32,1.12,.98,.86,.74,.62];
+function mk(i){const s=SHADES[i%6];const z=R(.62,1);
+ return{c1:s.c1,c2:s.c2,z:z,x:R(.4,.92)*W,y:R(.28,.7)*H,vx:R(-1,1)||.5,vy:0,dir:Math.random()<.5?-1:1,sz:SHARK_SZ[i%6]*R(108,126)*z*S,t:R(0,3),tx:0,ty:0,ph:R(0,6),pitch:0,ly:null,cl:null,mouth:0,bite:0,dash:0,dpx:0,dpy:0,dashFlash:0};}
+function mouthPos(f){/* the bite point follows the drawn snout: rotate it by the shark's pitch, then flip for direction */
+ const p=f.pitch||0,c=Math.cos(p),si=Math.sin(p),lx=f.sz*.5,ly=f.sz*.015;
+ return{x:f.x+f.dir*lx*c-ly*si,y:f.y+f.dir*lx*si+ly*c};}
+function mouthAnim(f,near,dt){
+ if(f.bite>0){f.bite-=dt;f.mouth=Math.max(0,Math.min(1,f.bite/.25));}
+ else{const want=near<f.sz*.3?1:0;f.mouth+=(want-f.mouth)*Math.min(1,dt*(want?18:12));}
+}
+for(let i=0;i<6;i++)fish.push(mk(i));fish[0].player=true;
+// right-click = dash: the crowned shark sprints to the point you right-clicked (or straight ahead if you right-click the shark itself)
+function dashAt(px,py){
+ const f=fish[0];if(!f)return false;
+ const dx=px-f.x,dy=py-f.y,d=Math.hypot(dx,dy);
+ let tx,ty;
+ if(d>f.sz*.6){tx=px;ty=py;}
+ else{const hx=f.tx-f.x,hy=f.ty-f.y,hd=Math.hypot(hx,hy);
+  if(hd>4){tx=f.x+hx/hd*W*.9;ty=f.y+hy/hd*W*.9;}
+  else if(Math.hypot(f.vx,f.vy)>2){const v=Math.hypot(f.vx,f.vy);tx=f.x+f.vx/v*W*.9;ty=f.y+f.vy/v*W*.9;}
+  else{tx=f.x+f.dir*W*.9;ty=f.y;}}
+ f.dpx=tx;f.dpy=ty;f.dash=1.2;f.dashFlash=.4;
+ ripples.push({x:f.x+f.dir*f.sz*.5,y:f.y,t:0});
+ return true;
+}
+addEventListener('contextmenu',e=>{if(e.target&&e.target.id==='fs')return;e.preventDefault();
+ /* a long press on a touch screen also raises contextmenu: swallow it, never dash for it */
+ if(performance.now()-lastTouchAt<1200)return;
+ dashAt(e.clientX,e.clientY);});
+// small fish school
+const SMALL=[];
+for(let i=0;i<30;i++){const z=R(.55,1);SMALL.push({x:R(.12,.9)*W,y:R(.25,.75)*H,vx:0,vy:0,dir:Math.random()<.5?-1:1,sz:R(17,26)*z*S*1.15,z:z,ph:R(0,6.28),rad:R(28,150)*S,spin:R(.35,.9)*(Math.random()<.5?1:-1),ph2:R(0,6.28),fear:0});}
+const school={x:W*.55,y:H*.5,tx:W*.6,ty:H*.45,t:0};
+const eaten={player:0,others:0};
+const elE=document.getElementById('ce'),elS=document.getElementById('cs');let le=-1,ls=-1;
+function updateCounters(){if(le!==eaten.player){le=eaten.player;elE.textContent=le;}if(ls!==eaten.others){ls=eaten.others;elS.textContent=ls;}}
+const pellets=[],ripples=[],sparks=[],bubbles=[],respawns=[],trail=[];
+for(let i=0;i<40;i++)bubbles.push({x:R(0,1),y:R(0,1),r:R(1,4),s:R(.02,.06)});
+const plants=Array.from({length:14},(_,i)=>({x:(i+.5)/14+R(-.03,.03),h:R(.12,.3),ph:R(0,6),c:i%2?'#2f9a55':'#1f7f4a'}));
+function drop(px,py){for(let i=0;i<5;i++)pellets.push({x:px+R(-30,30),y:Math.max(14,Math.min(py,H*.2))+R(-6,6),vy:R(10,22),claim:null,life:0});}
+/* ===== input: one tap model for mouse and touch =====
+   Desktop is unchanged: left click feeds, right click dashes.
+   Touch mirrors the right click with a double tap: double tap the crowned shark and it
+   sprints along its heading, double tap anywhere else and it sprints to that point.
+   A single tap still feeds. The feed is held for DBL_WINDOW so the first tap of a double
+   tap never drops food; a steer drag, a second finger, or the second tap cancels it. */
+const DBL_WINDOW=320;   /* ms: longest gap between the two taps of a double tap */
+const TAP_SLOP=46;      /* px: the two taps must land on about the same spot */
+const DRAG_SLOP=16;     /* px: moving further than this is a steer drag, not a tap */
+const SHARK_TAP_R=44;   /* px: fingertip radius that still counts as tapping the shark */
+let pendingFeed=0,lastTap=null,tapStart=null,lastTouchAt=-1e9,multiTouch=false;
+function cancelFeed(){if(pendingFeed){clearTimeout(pendingFeed);pendingFeed=0;}}
+function hitShark(x,y){const f=fish[0];return !!f&&Math.hypot(x-f.x,y-f.y)<Math.max(f.sz*.62,SHARK_TAP_R);}
+function tapAt(x,y){
+ const now=performance.now();
+ if(lastTap&&now-lastTap.t<=DBL_WINDOW&&Math.hypot(x-lastTap.x,y-lastTap.y)<=TAP_SLOP){
+  const onShark=hitShark(x,y)||hitShark(lastTap.x,lastTap.y),f=fish[0];
+  const vx=lastTap.vx,vy=lastTap.vy,hx=lastTap.hx,hy=lastTap.hy;
+  lastTap=null;cancelFeed();
+  if(onShark&&f){
+   /* on the shark itself: sprint forward along the heading it was swimming on.
+      Read from the moment of the first tap, because the tap itself parks the steering
+      target under the finger and would flatten the heading to nothing. */
+   const vd=Math.hypot(vx,vy),hd=Math.hypot(hx,hy);
+   if(vd>8)dashAt(f.x+vx/vd*W*.9,f.y+vy/vd*W*.9);
+   else if(hd>6)dashAt(f.x+hx/hd*W*.9,f.y+hy/hd*W*.9);
+   else dashAt(f.x,f.y);   /* no usable heading: the shark keeps its own forward fallback */
+  }else dashAt(x,y);        /* anywhere else: sprint to the tapped point */
+  return;
+ }
+ const f0=fish[0];
+ lastTap={x:x,y:y,t:now,vx:f0?f0.vx:0,vy:f0?f0.vy:0,hx:preTouchHead.x,hy:preTouchHead.y};
+ cancelFeed();
+ pendingFeed=setTimeout(()=>{pendingFeed=0;drop(x,y);},DBL_WINDOW);
+}
+function touchPos(e){return (e.changedTouches&&e.changedTouches[0])||null;}
+addEventListener('touchstart',e=>{
+ lastTouchAt=performance.now();
+ if(e.target&&e.target.id==='fs')return;
+ if(e.touches&&e.touches.length>1){multiTouch=true;tapStart=null;lastTap=null;cancelFeed();return;}
+ multiTouch=false;
+ const t=touchPos(e);if(!t)return;
+ tapStart={x:t.clientX,y:t.clientY};
+ tapAt(t.clientX,t.clientY);
+},{passive:true});
+addEventListener('touchmove',e=>{
+ lastTouchAt=performance.now();
+ if(!tapStart||multiTouch)return;
+ const t=touchPos(e);if(!t)return;
+ if(Math.hypot(t.clientX-tapStart.x,t.clientY-tapStart.y)>DRAG_SLOP){tapStart=null;lastTap=null;cancelFeed();}
+},{passive:true});
+addEventListener('touchend',e=>{lastTouchAt=performance.now();tapStart=null;if(!e.touches||!e.touches.length)multiTouch=false;},{passive:true});
+addEventListener('touchcancel',()=>{tapStart=null;multiTouch=false;lastTap=null;cancelFeed();});
+/* mouse: left click feeds at once; the emulated mouse events a real touch produces are
+   ignored, so one tap can never feed twice */
+addEventListener('mousedown',e=>{
+ if(e.target&&e.target.id==='fs')return;
+ if(e.button!==0)return;
+ if(performance.now()-lastTouchAt<800)return;
+ drop(e.clientX,e.clientY);
+});
+/* the clock block is the analog dial plus the digital pill plus the date card, and every
+   part of it is drawn in units of r, so one radius scales the whole block.
+   v5: half the v4 radius, pinned to the top-left corner behind a small margin. */
+function clockGeom(){
+ const r=Math.min(H*.265,W*.2)*.5;
+ const m=Math.max(12,Math.min(W,H)*.024);
+ return{r,cx:m+r,cy:m+r};}
+
+// ===== 50 chase scenarios: 10 hunting styles x 5 school behaviours, switching every ~9-13 s =====
+const HUNT=['كل قرش يطارد أقرب سمكة','يلاحقوا السمكة اللي بعدت عن الباقي','كلهم ورا نفس السمكة','كل قرش على سمكة لوحده','بيلفوا حوالين السرب ويضيّقوا','كمين تحت وبعدين اندفاع','بيمسحوا الميّه يمين وشمال','كماشة من الجنبين','ضربة وتراجع','بالدور: قرش ورا قرش'];
+const VAR=['عادي','السرب مفرود','السرب متلم','السرب على مجموعتين','السرب بيتبعثر'];
+const VSPD=[1,.85,1.2,1.45,1.1],VRM=[1,1.7,.45,1,3],VSCH=[1,1,.8,1,1.8];
+const scen={id:0,t0:0,t:0,dur:10,order:[],rm:1,split:0,spd:1,sch:1,mode:0,on:true,n:0};
+function nextScen(now){
+ if(!scen.order.length){for(let i=0;i<50;i++)scen.order.push(i);for(let i=49;i>0;i--){const j=Math.floor(Math.random()*(i+1));const x=scen.order[i];scen.order[i]=scen.order[j];scen.order[j]=x;}}
+ setScen(scen.order.pop(),now);
+}
+function setScen(id,now){scen.id=id;scen.mode=id%10;const v=Math.floor(id/10);scen.v=v;scen.spd=VSPD[v];scen.rm=VRM[v];scen.split=v==3?1:0;scen.sch=VSCH[v];scen.t0=now;scen.dur=R(9,13);scen.n++;
+ const nm=document.getElementById('scn');if(nm)nm.textContent=HUNT[scen.mode]+' - '+VAR[v];}
+function nearestSmall(x,y,maxd){let b=null,bd=maxd||1e9;for(const s of SMALL){if(s.fall)continue;const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;b=s;}}return b;}
+function huntTarget(f,idx,t){
+ const e=t-scen.t0,k=idx-1,m0=scen.spd;let b;
+ switch(scen.mode){
+ case 0:b=nearestSmall(f.x,f.y);if(b)return{x:b.x,y:b.y,m:2.8*m0};break;
+ case 1:{let bd=-1;b=null;for(const s of SMALL){if(s.fall)continue;const d=Math.hypot(s.x-school.x,s.y-school.y);if(d>bd){bd=d;b=s;}}if(b)return{x:b.x,y:b.y,m:2.8*m0};break;}
+ case 2:{const L=fish[1];b=nearestSmall(L.x,L.y);if(b)return{x:b.x,y:b.y,m:3.8*m0};break;}
+ case 3:{const P=SMALL.filter(s=>!s.fall).sort((p,q)=>Math.hypot(p.x-f.x,p.y-f.y)-Math.hypot(q.x-f.x,q.y-f.y));if(P.length){b=P[Math.min(k,P.length-1)];return{x:b.x,y:b.y,m:3.8*m0};}break;}
+ case 4:{const ph=(e%7)/7,rr=(230*S)*(1-ph)+34*S,a=e*(1.1)+k*1.26;const x=school.x+Math.cos(a)*rr*1.4,y=school.y+Math.sin(a)*rr*.8;if(ph>.55){b=nearestSmall(f.x,f.y,300*S);if(b)return{x:b.x,y:b.y,m:4*m0};}return{x:x,y:y,m:2.4*m0};}
+ case 5:{b=nearestSmall(f.x,f.y,270*S);if(b)return{x:b.x,y:b.y,m:4*m0};return{x:f.x+Math.sin(e+k)*40,y:H*.8,m:.9};}
+ case 6:{const x=W*(.5+.55*Math.sin(e*.5+k*1.1)),y=H*(.24+.1*k);b=nearestSmall(f.x,f.y,150*S);if(b)return{x:b.x,y:b.y,m:3.2*m0};return{x:x,y:y,m:2.4*m0};}
+ case 7:{const side=k%2?1:-1;const d=Math.hypot(f.x-school.x,f.y-school.y);if(d>200*S&&!nearestSmall(f.x,f.y,120*S))return{x:school.x+side*230*S,y:school.y,m:2.4*m0};b=nearestSmall(f.x,f.y);if(b)return{x:b.x,y:b.y,m:3.2*m0};break;}
+ case 8:{const ph=(e+k*.5)%4;if(ph<1.3){b=nearestSmall(f.x,f.y);if(b)return{x:b.x,y:b.y,m:4.2*m0};}const dx=f.x-school.x,dy=f.y-school.y,d=Math.hypot(dx,dy)||1;return{x:school.x+dx/d*320*S,y:school.y+dy/d*200*S,m:1.2};}
+ case 9:{const act=Math.floor(e/3)%5+1;if(idx===act){b=nearestSmall(f.x,f.y);if(b)return{x:b.x,y:b.y,m:3.4*m0};}else{const A=fish[act];return{x:A.x-(A.dir||1)*A.sz*(.8+.3*k),y:A.y+(k-2)*30*S,m:1.8};}break;}
+ }
+ return{x:school.x,y:school.y,m:1.6};
+}
+function updateScen(dt,t){
+ if(t-scen.t0>scen.dur||scen.n===0)nextScen(t);
+}
+
+function update(dt,t){
+ updateScen(dt,t);
+ const sandY=H*.88;
+ for(const p of pellets){p.life+=dt;p.vy=Math.min(p.vy+4*dt,34);p.y+=p.vy*dt*S*1.8;p.x+=Math.sin(t*2+p.life)*10*dt;if(p.y>sandY){p.y=sandY;p.vy=0;}if(p.life>40)p.dead=1;}
+ for(const f of fish){
+  if(f.player){
+   const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),ky=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+   if(kx||ky){f.tx=f.x+kx*3300*S;f.ty=f.y+ky*3300*S;}
+   else if(ptr.mouse||ptr.touch){
+    /* seamless sea: a pointer parked on either edge keeps the shark swimming out that side,
+       so it leaves one edge and comes back in from the other in pointer and drag mode too */
+    f.tx=ptr.x;f.ty=ptr.y;
+    const band=Math.max(16,Math.min(W*.04,56));
+    if(ptr.x>=W-band)f.tx=W+f.sz*1.6;
+    else if(ptr.x<=band)f.tx=-f.sz*1.6;
+   }
+   else{f.t-=dt;if(f.t<=0||Math.hypot(f.tx-f.x,f.ty-f.y)<40){f.t=R(3,7);f.tx=R(.08,.95)*W;f.ty=R(.18,.8)*H;}}
+   if(f.dash>0){f.dash-=dt;
+    if(f.dash<=0||Math.hypot(f.dpx-f.x,f.dpy-f.y)<70*S){f.dash=0;}
+    else{f.tx=f.dpx;f.ty=f.dpy;}}
+   if(f.dashFlash>0)f.dashFlash=Math.max(0,f.dashFlash-dt);
+   let sp=92*S*1.15;if(f.dash>0)sp*=3.6;
+   const dx=f.tx-f.x,dy=f.ty-f.y,d=Math.hypot(dx,dy)||1;
+   const acc=Math.min(1,dt*(f.dash>0?9:2.4));
+   f.vx+=(dx/d*sp-f.vx)*acc;f.vy+=(dy/d*sp*.75-f.vy)*acc;
+   f.x+=f.vx*dt;f.y+=f.vy*dt;
+   f.y=Math.max(H*.05,Math.min(sandY-f.sz*.2,f.y));
+   updatePitch(f,dt);
+   /* wrap when the crowned shark is fully past the edge, so it re-enters from the other side
+      whatever moved it there: pointer, drag or arrow keys */
+   const wm=f.sz*.78;
+   while(f.x>W+wm)f.x-=W+wm*2;
+   while(f.x<-wm)f.x+=W+wm*2;
+   /* no keepClearClock here: the crowned shark swims behind the clock instead of around it */
+   if(f.dash>0){for(let k=0;k<2;k++)trail.push({x:f.x-f.dir*f.sz*.42+R(-7,7),y:f.y+R(-f.sz*.14,f.sz*.14),l:.5,sz:f.sz*R(.08,.2)});}
+   if(Math.abs(f.vx)>8){const nd=f.vx>0?1:-1;f.dir+=(nd-f.dir)*Math.min(1,dt*6);}
+   f.ph+=dt*(3+Math.hypot(f.vx,f.vy)/30);
+   {const mp=mouthPos(f);let near=1e9;
+   for(let i=SMALL.length-1;i>=0;i--){const s=SMALL[i];
+    if(s.fall)continue;
+    const d=Math.hypot(s.x-mp.x,s.y-mp.y);if(d<near)near=d;
+    if(d<f.sz*.17){
+     SMALL.splice(i,1);eaten.player++;f.bite=.25;
+     ripples.push({x:mp.x,y:mp.y,t:0});
+     for(let k=0;k<8;k++)sparks.push({x:mp.x,y:mp.y,vx:R(-55,55),vy:R(-65,25),l:.6});
+     respawns.push({t:.9,x:Math.max(40,Math.min(W-40,s.x)),sz:s.sz,z:s.z});
+    }}
+   mouthAnim(f,near,dt);}
+   continue;
+  }
+  let target=null;
+  if(f.cl&&!pellets.includes(f.cl))f.cl=null;
+  if(!f.cl){let best=1e9;for(const p of pellets){if(p.dead||p.claim&&p.claim!==f&&fish.includes(p.claim)&&pellets.includes(p))continue;const d=Math.hypot(p.x-f.x,p.y-f.y);if(d<best){best=d;f.cl=p;}}if(f.cl)f.cl.claim=f;}
+  let sp=46*S*1.15;
+  if(f.cl){f.tx=f.cl.x;f.ty=f.cl.y;sp*=2.4;const mp=mouthPos(f);if(Math.hypot(f.cl.x-mp.x,f.cl.y-mp.y)<f.sz*.17){f.cl.dead=1;f.bite=.25;ripples.push({x:f.cl.x,y:Math.max(f.cl.y,0),t:0});for(let i=0;i<6;i++)sparks.push({x:f.cl.x,y:f.cl.y,vx:R(-40,40),vy:R(-50,10),l:.6});f.cl=null;}}
+  else if(scen.on){const h=huntTarget(f,fish.indexOf(f),t);f.tx=h.x;f.ty=h.y;sp*=h.m;}
+  else{f.t-=dt;if(f.t<=0||Math.hypot(f.tx-f.x,f.ty-f.y)<30){f.t=R(2,6);f.tx=R(.08,.95)*W;f.ty=R(.18,.8)*H;
+   const cg=clockGeom();
+   if(Math.hypot(f.tx-cg.cx,f.ty-cg.cy)<cg.r+f.sz*.55){f.tx=cg.cx+cg.r+f.sz*.7+R(0,.2)*W;f.ty=R(.18,.8)*H;}}}
+  const dx=f.tx-f.x,dy=f.ty-f.y,d=Math.hypot(dx,dy)||1;
+  f.vx+=(dx/d*sp-f.vx)*Math.min(1,dt*1.6);f.vy+=(dy/d*sp*.6-f.vy)*Math.min(1,dt*1.6);
+  f.x+=f.vx*dt;f.y+=f.vy*dt;f.y=Math.max(H*.1,Math.min(sandY-f.sz*.2,f.y));f.x=Math.max(-f.sz*.2,Math.min(W+f.sz*.2,f.x));
+  updatePitch(f,dt);
+  keepClearClock(f,f.sz*.34,dt);
+  if(Math.abs(f.vx)>8){const nd=f.vx>0?1:-1;f.dir+= (nd-f.dir)*Math.min(1,dt*5);}
+  f.ph+=dt*(3+Math.hypot(f.vx,f.vy)/30);
+  {const mp=mouthPos(f);let near=1e9;
+  if(f.cl)near=Math.hypot(f.cl.x-mp.x,f.cl.y-mp.y);
+  for(let i=SMALL.length-1;i>=0;i--){const q=SMALL[i];
+   if(q.fall)continue;
+   const d=Math.hypot(q.x-mp.x,q.y-mp.y);if(d<near)near=d;
+   if(d<f.sz*.17){
+    SMALL.splice(i,1);eaten.others++;f.bite=.25;
+    ripples.push({x:mp.x,y:mp.y,t:0});
+    for(let kk=0;kk<8;kk++)sparks.push({x:mp.x,y:mp.y,vx:R(-55,55),vy:R(-65,25),l:.6});
+    respawns.push({t:.9,x:Math.max(40,Math.min(W-40,q.x)),sz:q.sz,z:q.z});
+   }}
+  mouthAnim(f,near,dt);}
+ }
+ updateSmall(dt,t);updateCounters();
+ for(let i=respawns.length-1;i>=0;i--){const r=respawns[i];r.t-=dt;
+  if(r.t<=0){respawns.splice(i,1);
+   SMALL.push({x:r.x,y:-26,vx:0,vy:50,dir:1,sz:r.sz,z:r.z,ph:R(0,6.28),rad:R(28,150)*S,spin:R(.35,.9)*(Math.random()<.5?1:-1),ph2:R(0,6.28),fear:0,fall:true,fallTo:R(.3,.62)*H});
+   ripples.push({x:r.x,y:12,t:0});}}
+ for(let i=pellets.length-1;i>=0;i--)if(pellets[i].dead)pellets.splice(i,1);
+ for(let i=ripples.length-1;i>=0;i--){ripples[i].t+=dt;if(ripples[i].t>1.5)ripples.splice(i,1);}
+ for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.l-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.l<=0)sparks.splice(i,1);}
+ for(let i=trail.length-1;i>=0;i--){const q=trail[i];q.l-=dt;if(q.l<=0)trail.splice(i,1);}
+ for(const b of bubbles){b.y-=b.s*dt;if(b.y<0){b.y=1;b.x=R(0,1);}}
+}
+/* pitch: the shark's nose follows the vertical speed it is really travelling at.
+   Measured from the position it actually moved this frame, so it levels out when the
+   tank floor/ceiling stops it. Positive pitch = snout down (canvas y grows downward). */
+function updatePitch(f,dt){
+ if(f.ly==null)f.ly=f.y;
+ const vy=(f.y-f.ly)/Math.max(dt,1e-4);
+ f.ly=f.y;
+ const want=Math.max(-.68,Math.min(.68,Math.atan2(vy,Math.max(Math.abs(f.vx),70*S))));
+ f.pitch+=(want-f.pitch)*Math.min(1,dt*7);
+ if(Math.abs(f.pitch)<.002)f.pitch=0;
+}
+function drawShark(f,t){
+ const L=f.sz,Hh=L*.205;
+ if(f.player){ctx.save();const gl=ctx.createRadialGradient(f.x,f.y,L*.15,f.x,f.y,L*1.1);gl.addColorStop(0,'rgba(255,214,120,.4)');gl.addColorStop(1,'rgba(255,214,120,0)');ctx.globalAlpha=.9;ctx.fillStyle=gl;ctx.beginPath();ctx.arc(f.x,f.y,L*1.1,0,7);ctx.fill();ctx.restore();}
+ ctx.save();ctx.translate(f.x,f.y);ctx.scale(f.dir<0?-1:1,1);ctx.rotate(f.pitch||0);
+ ctx.globalAlpha=.62+.38*f.z;
+ const w=Math.sin(f.ph);
+ // caudal fin (crescent, lunate)
+ ctx.save();ctx.translate(-L*.45,0);ctx.rotate(w*.15);
+ const cg=ctx.createLinearGradient(0,-Hh*1.5,0,Hh*1.1);
+ cg.addColorStop(0,shade2(f.c1,1.05));cg.addColorStop(.5,f.c1);cg.addColorStop(1,shade2(f.c1,.8));
+ ctx.fillStyle=cg;
+ ctx.beginPath();
+ ctx.moveTo(0,-Hh*.24);
+ ctx.bezierCurveTo(-L*.07,-Hh*.75,-L*.13,-Hh*1.25,-L*.215,-Hh*1.58);
+ ctx.bezierCurveTo(-L*.115,-Hh*.92,-L*.055,-Hh*.3,-L*.03,0);
+ ctx.bezierCurveTo(-L*.055,Hh*.32,-L*.095,Hh*.78,-L*.175,Hh*1.12);
+ ctx.bezierCurveTo(-L*.115,Hh*.72,-L*.05,Hh*.26,0,Hh*.22);
+ ctx.closePath();ctx.fill();
+ ctx.restore();
+ // anal fin
+ ctx.fillStyle=shade2(f.c1,.85);
+ ctx.beginPath();ctx.moveTo(-L*.24,Hh*.62);ctx.quadraticCurveTo(-L*.33,Hh*.95,-L*.33,Hh*.58);ctx.closePath();ctx.fill();
+ // second dorsal
+ ctx.beginPath();ctx.moveTo(-L*.24,-Hh*.72);ctx.quadraticCurveTo(-L*.33,-Hh*1.02,-L*.32,-Hh*.66);ctx.closePath();ctx.fill();
+ // main dorsal fin, swept back
+ const dg=ctx.createLinearGradient(0,-Hh*1.9,0,-Hh*.85);
+ dg.addColorStop(0,shade2(f.c1,1.06));dg.addColorStop(1,shade2(f.c1,.9));
+ ctx.fillStyle=dg;
+ ctx.beginPath();
+ ctx.moveTo(L*.13,-Hh*.86);
+ ctx.bezierCurveTo(L*.03,-Hh*1.42,-L*.07,-Hh*1.83,-L*.155,-Hh*1.96);
+ ctx.bezierCurveTo(-L*.135,-Hh*1.38,-L*.135,-Hh*1.04,-L*.125,-Hh*.88);
+ ctx.closePath();ctx.fill();
+ // body
+ const bg=ctx.createLinearGradient(0,-Hh,0,Hh);
+ bg.addColorStop(0,shade2(f.c1,1.1));bg.addColorStop(.4,f.c1);bg.addColorStop(.75,shade2(f.c1,.8));bg.addColorStop(1,shade2(f.c1,.62));
+ ctx.beginPath();
+ ctx.moveTo(L*.53,-Hh*.04);
+ ctx.bezierCurveTo(L*.5,-Hh*.55,L*.3,-Hh*.96,L*.05,-Hh*1.0);
+ ctx.bezierCurveTo(-L*.18,-Hh*1.0,-L*.36,-Hh*.62,-L*.46,-Hh*.2);
+ ctx.lineTo(-L*.46,Hh*.16);
+ ctx.bezierCurveTo(-L*.34,Hh*.6,-L*.12,Hh*.9,L*.08,Hh*.88);
+ ctx.bezierCurveTo(L*.3,Hh*.8,L*.48,Hh*.35,L*.53,-Hh*.04);
+ ctx.closePath();ctx.fillStyle=bg;ctx.fill();
+ ctx.save();ctx.clip();
+ // sharp countershaded belly
+ const bl=ctx.createLinearGradient(0,Hh*.1,0,Hh*.55);
+ bl.addColorStop(0,'rgba(244,250,251,0)');bl.addColorStop(.55,'rgba(244,250,251,.92)');bl.addColorStop(1,'rgba(232,242,245,.95)');
+ ctx.fillStyle=bl;ctx.beginPath();
+ ctx.moveTo(-L*.5,Hh*1.2);
+ ctx.bezierCurveTo(-L*.3,Hh*.28,-L*.05,Hh*.42,L*.12,Hh*.4);
+ ctx.bezierCurveTo(L*.3,Hh*.38,L*.46,Hh*.1,L*.56,Hh*.1);
+ ctx.lineTo(L*.56,Hh*1.3);ctx.lineTo(-L*.5,Hh*1.3);ctx.closePath();ctx.fill();
+ // gill slits
+ ctx.strokeStyle='rgba(14,36,46,.34)';ctx.lineWidth=Math.max(1,L*.0065);ctx.lineCap='round';
+ for(let i=0;i<5;i++){const gx=L*.27-i*L*.03;ctx.beginPath();ctx.moveTo(gx,-Hh*.42);ctx.quadraticCurveTo(gx-L*.025,Hh*.0,gx-L*.006,Hh*.3);ctx.stroke();}
+ // back sheen
+ ctx.strokeStyle='rgba(255,255,255,.1)';ctx.lineWidth=Math.max(1,L*.02);
+ ctx.beginPath();ctx.moveTo(L*.36,-Hh*.46);ctx.bezierCurveTo(L*.18,-Hh*.8,-L*.08,-Hh*.86,-L*.3,-Hh*.6);ctx.stroke();
+ ctx.restore();
+ // pectoral fin (large, swept back-down)
+ ctx.fillStyle=shade2(f.c1,.78);ctx.globalAlpha*=.92;
+ ctx.beginPath();
+ ctx.moveTo(L*.17,Hh*.32);
+ ctx.bezierCurveTo(L*.04,Hh*.78,-L*.05,Hh*1.02,-L*.15,Hh*1.2);
+ ctx.bezierCurveTo(-L*.06,Hh*.86,L*.0,Hh*.52,L*.06,Hh*.36);
+ ctx.closePath();ctx.fill();
+ ctx.globalAlpha=.62+.38*f.z;
+ // pelvic fin
+ ctx.fillStyle=shade2(f.c1,.8);
+ ctx.beginPath();ctx.moveTo(L*.02,Hh*.72);ctx.quadraticCurveTo(-L*.08,Hh*1.0,-L*.09,Hh*.66);ctx.closePath();ctx.fill();
+ // mouth: opens at the snout; the lower jaw drops, a dark cavity and teeth show, and it chomps while eating
+ const mo=Math.max(0,Math.min(1,f.mouth||0));
+ if(mo>.02){
+  const jawY=Hh*(.1+mo*1.05);
+  // dark mouth cavity between the upper lip and the dropped jaw
+  ctx.fillStyle='rgba(46,12,16,.92)';
+  ctx.beginPath();
+  ctx.moveTo(L*.515,-Hh*.02);
+  ctx.lineTo(L*.515,Hh*.06);
+  ctx.bezierCurveTo(L*.46,Hh*.3,L*.36,Hh*.44,L*.24,Hh*.46);
+  ctx.quadraticCurveTo(L*.33,Hh*(.42+mo*.6),L*.5,jawY);
+  ctx.closePath();ctx.fill();
+  // teeth along the lip
+  if(mo>.3){ctx.fillStyle='rgba(238,244,242,.92)';
+   for(let i=0;i<4;i++){const tt=i/3,tx=L*(.5-.21*tt),ty=Hh*(.08+.34*tt);
+    ctx.beginPath();ctx.moveTo(tx-Hh*.035,ty);ctx.lineTo(tx+Hh*.035,ty);ctx.lineTo(tx,ty+Hh*.16*mo);ctx.closePath();ctx.fill();}}
+  // lower jaw, hanging below the head
+  ctx.fillStyle='rgba(224,238,243,.96)';
+  ctx.beginPath();
+  ctx.moveTo(L*.24,Hh*.46);
+  ctx.quadraticCurveTo(L*.35,Hh*(.52+mo*.85),L*.505,jawY);
+  ctx.quadraticCurveTo(L*.4,Hh*(.36+mo*.6),L*.26,Hh*.5);
+  ctx.closePath();ctx.fill();
+ }
+ // lip line
+ ctx.strokeStyle='rgba(10,28,36,.62)';ctx.lineWidth=Math.max(1.2,L*.012);ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(L*.515,Hh*.06);
+ ctx.bezierCurveTo(L*.46,Hh*.3,L*.36,Hh*.44,L*.24,Hh*.46);
+ ctx.stroke();
+ // nostril
+ ctx.fillStyle='rgba(10,28,36,.32)';ctx.beginPath();ctx.arc(L*.49,-Hh*.14,Hh*.045,0,7);ctx.fill();
+ // eye
+ ctx.fillStyle='#eef9fd';ctx.beginPath();ctx.arc(L*.43,-Hh*.44,Hh*.115,0,7);ctx.fill();
+ ctx.fillStyle='#07161d';ctx.beginPath();ctx.arc(L*.44,-Hh*.44,Hh*.07,0,7);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(L*.425,-Hh*.48,Hh*.024,0,7);ctx.fill();
+ if(f.player){
+  ctx.save();ctx.translate(-L*.02,-Hh*2.02);ctx.rotate(Math.sin(f.ph*.6)*.09);
+  const cw=L*.14,ch=L*.11;
+  ctx.fillStyle='#f4c94f';ctx.strokeStyle='rgba(110,70,10,.65)';ctx.lineWidth=Math.max(1,L*.009);
+  ctx.beginPath();ctx.moveTo(-cw,0);ctx.lineTo(-cw,-ch*.75);ctx.lineTo(-cw*.5,-ch*.28);ctx.lineTo(0,-ch*.9);ctx.lineTo(cw*.5,-ch*.28);ctx.lineTo(cw,-ch*.75);ctx.lineTo(cw,0);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#d63f34';ctx.beginPath();ctx.arc(0,-ch*.18,Math.max(1.2,L*.016),0,7);ctx.fill();
+  ctx.restore();}
+ ctx.restore();
+}
+function drawSmall(s){
+ const L=s.sz;
+ ctx.save();ctx.translate(s.x,s.y);ctx.scale(s.dir<0?-1:1,1);
+ ctx.globalAlpha=.45+.5*s.z;
+ const w=Math.sin(s.ph2);
+ // tail
+ ctx.fillStyle='rgba(205,235,246,.8)';
+ ctx.beginPath();ctx.moveTo(-L*.32,0);ctx.lineTo(-L*.78,-L*.34+w*L*.14);ctx.lineTo(-L*.6,0);ctx.lineTo(-L*.78,L*.34+w*L*.14);ctx.closePath();ctx.fill();
+ // dorsal
+ ctx.fillStyle='rgba(120,165,188,.55)';
+ ctx.beginPath();ctx.moveTo(-L*.12,-L*.22);ctx.lineTo(L*.04,-L*.5);ctx.lineTo(L*.2,-L*.2);ctx.closePath();ctx.fill();
+ // body
+ const g=ctx.createLinearGradient(0,-L*.32,0,L*.32);
+ g.addColorStop(0,'#8fb6cb');g.addColorStop(.45,'#dff0f7');g.addColorStop(1,'#b6d5e2');
+ ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,L*.56,L*.29,0,0,7);ctx.fill();
+ // eye
+ ctx.fillStyle='#0c2029';ctx.beginPath();ctx.arc(L*.32,-L*.05,L*.062,0,7);ctx.fill();
+ ctx.restore();
+}
+function shade2(c,k){const n=parseInt(c.slice(1),16);const r=Math.min(255,((n>>16)&255)*k|0),g=Math.min(255,((n>>8)&255)*k|0),b=Math.min(255,(n&255)*k|0);return`rgb(${r},${g},${b})`;}
+function keepClearClock(o,pad,dt){
+ const cg=clockGeom(),cr=cg.r+pad;
+ const dx=o.x-cg.cx,dy=o.y-cg.cy,d=Math.hypot(dx,dy)||1;
+ if(d<cr){const k=(cr-d)/d*Math.min(1,dt*3);o.x+=dx*k;o.y+=dy*k;}
+}
+function updateSmall(dt,t){
+ school.t-=dt;
+ if(school.t<=0){school.t=R(4,9);school.tx=R(.12,.92)*W;school.ty=R(.22,.76)*H;
+  const cg=clockGeom();if(Math.hypot(school.tx-cg.cx,school.ty-cg.cy)<cg.r*1.25){school.tx=cg.cx+cg.r*1.35+R(0,.2)*W;school.ty=R(.22,.76)*H;}}
+ {const dx=school.tx-school.x,dy=school.ty-school.y,d=Math.hypot(dx,dy)||1;const sp=38*S;
+  school.x+=dx/d*sp*scen.sch*dt;school.y+=dy/d*sp*scen.sch*dt;}
+ for(const s of SMALL){
+  if(s.fall){s.vy=Math.min(s.vy+300*dt,190*S);s.y+=s.vy*dt;s.x+=Math.sin(t*3+s.ph)*14*dt;s.ph2+=dt*9;if(s.y>=s.fallTo){s.fall=false;s.vx=R(-1,1)*30;s.vy=0;}continue;}
+  const ang=t*s.spin+s.ph;
+  const off=scen.split?(s.ph>3.14?1:-1)*W*.15:0;const tx=school.x+off+Math.cos(ang)*s.rad*scen.rm, ty=school.y+Math.sin(ang)*s.rad*.5*scen.rm;
+  let fx=0,fy=0;
+  for(const f of fish){const dx=s.x-f.x,dy=s.y-f.y,d=Math.hypot(dx,dy)||1;const R0=f.sz*1.05;
+   if(d<R0){const k=(R0-d)/R0;fx+=dx/d*k*1400;fy+=dy/d*k*1000;if(k>s.fear)s.fear=Math.min(1,k*1.6);}}
+  s.fear=Math.max(0,s.fear-dt*.7);
+  const sp=52*S*(1+s.fear*1.1);
+  const dx=tx-s.x,dy=ty-s.y,dd=Math.hypot(dx,dy)||1;
+  s.vx+=(dx/dd*sp+fx-s.vx)*Math.min(1,dt*3.2);
+  s.vy+=(dy/dd*sp*.6+fy-s.vy)*Math.min(1,dt*3.2);
+  s.x+=s.vx*dt;s.y+=s.vy*dt;
+  s.y=Math.max(H*.09,Math.min(H*.86,s.y));
+  s.x=Math.max(-30,Math.min(W+30,s.x));
+  keepClearClock(s,s.sz*1.2,dt);
+  if(Math.abs(s.vx)>6){const nd=s.vx>0?1:-1;s.dir+=(nd-s.dir)*Math.min(1,dt*7);}
+  s.ph2+=dt*(7+Math.hypot(s.vx,s.vy)/18);
+ }
+}
+const LOGO=new Image();LOGO.src='logo.png';
+function drawClock(){
+ const {r,cx,cy}=clockGeom();const d=new Date();
+ const ms=d.getMilliseconds(),s=d.getSeconds()+ms/1000,m=d.getMinutes()+s/60,h=(d.getHours()%12)+m/60;
+ ctx.save();ctx.translate(cx,cy);
+ ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=r*.2;
+ /* opaque backplate first: the clock hides whatever swims behind it */
+ let bk=ctx.createRadialGradient(-r*.34,-r*.4,r*.05,0,0,r*1.02);
+ bk.addColorStop(0,'#4a9fae');bk.addColorStop(.62,'#256b7c');bk.addColorStop(1,'#0f4553');
+ ctx.fillStyle=bk;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.shadowBlur=0;
+ /* glass sheen on top of the backplate */
+ let g=ctx.createRadialGradient(-r*.3,-r*.3,r*.1,0,0,r);g.addColorStop(0,'rgba(190,240,250,.30)');g.addColorStop(1,'rgba(8,45,60,.28)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+ ctx.strokeStyle='#d9b45a';ctx.lineWidth=r*.055;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.stroke();
+ ctx.strokeStyle='rgba(255,230,160,.75)';ctx.lineWidth=r*.014;ctx.beginPath();ctx.arc(0,0,r*.9,0,7);ctx.stroke();
+ for(let i=0;i<60;i++){const a=i/60*Math.PI*2,big=i%5===0;ctx.strokeStyle=big?'#f0cf7a':'rgba(240,207,122,.6)';ctx.lineWidth=r*(big?.03:.012);ctx.beginPath();ctx.moveTo(Math.sin(a)*r*.86,-Math.cos(a)*r*.86);ctx.lineTo(Math.sin(a)*r*(big?.74:.8),-Math.cos(a)*r*(big?.74:.8));ctx.stroke();}
+ ctx.fillStyle='#f6e2a8';ctx.font=`600 ${r*.19}px Georgia,serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+ for(let i=1;i<=12;i++){const a=i/12*Math.PI*2;ctx.fillText(i,Math.sin(a)*r*.62,-Math.cos(a)*r*.62);}
+ if(LOGO.complete&&LOGO.naturalWidth){const lh=r*.3,lw=lh*LOGO.naturalWidth/LOGO.naturalHeight;ctx.globalAlpha=.92;ctx.drawImage(LOGO,-lw/2,-r*.26-lh/2,lw,lh);ctx.globalAlpha=1;}
+ const hand=(a,len,wd,col,tail)=>{ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-Math.sin(a)*r*tail,Math.cos(a)*r*tail);ctx.lineTo(Math.sin(a)*r*len,-Math.cos(a)*r*len);ctx.stroke();};
+ ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowBlur=r*.03;
+ hand(h/12*Math.PI*2,.46,r*.055,'#fbf3dc',.08);hand(m/60*Math.PI*2,.7,r*.036,'#fbf3dc',.1);hand(s/60*Math.PI*2,.78,r*.014,'#e8b84a',.16);
+ ctx.shadowBlur=0;ctx.fillStyle='#e8b84a';ctx.beginPath();ctx.arc(0,0,r*.05,0,7);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=r*.03;ctx.beginPath();ctx.arc(0,0,r*.8,Math.PI*1.1,Math.PI*1.45);ctx.stroke();
+ // digital pill
+ let hh=d.getHours()%12||12,ap=d.getHours()<12?'AM':'PM';const txt=hh+':'+('0'+d.getMinutes()).slice(-2)+' '+ap;
+ const pw=r*1.5,ph=r*.34,py=r*1.18;
+ ctx.fillStyle='#0a2c39';ctx.strokeStyle='#d9b45a';ctx.lineWidth=r*.02;rr(-pw/2,py,pw,ph,ph/2);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#f6e2a8';ctx.font=`600 ${Math.max(9,ph*.58)}px system-ui,sans-serif`;ctx.fillText(txt,0,py+ph/2+1);
+ let dn,dd;
+ try{dn=d.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long'});dd=d.toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'long',year:'numeric'});}
+ catch(e){try{dn=d.toLocaleDateString('ar-EG',{weekday:'long'});dd=d.toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'});}catch(e2){dn=d.toLocaleDateString(undefined,{weekday:'long'});dd=d.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});}}
+ const dw=r*1.9,dh=r*.62,dy=py+ph+r*.1;
+ ctx.fillStyle='#0a2c39';ctx.strokeStyle='rgba(217,180,90,.8)';rr(-dw/2,dy,dw,dh,dh*.3);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#f6e2a8';ctx.font=`700 ${Math.max(9.5,dh*.38)}px system-ui,sans-serif`;ctx.direction='rtl';ctx.fillText(dn,0,dy+dh*.33);
+ ctx.fillStyle='#e8f6f8';ctx.font=`500 ${Math.max(8.5,dh*.28)}px system-ui,sans-serif`;ctx.fillText(dd,0,dy+dh*.73);ctx.direction='ltr';
+ ctx.restore();
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function draw(t){
+ let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2fb4b8');g.addColorStop(.45,'#127a8c');g.addColorStop(1,'#04303f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<6;i++){const x=(i+.5)/6*W+Math.sin(t*.25+i)*60*S;const lg=ctx.createLinearGradient(x,0,x+120*S,H*.8);lg.addColorStop(0,'rgba(180,255,245,.16)');lg.addColorStop(1,'rgba(180,255,245,0)');ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(x-30*S,0);ctx.lineTo(x+40*S,0);ctx.lineTo(x+220*S,H*.85);ctx.lineTo(x+60*S,H*.85);ctx.fill();}
+ ctx.restore();
+ // sand
+ const sy=H*.88;ctx.fillStyle='#d9c08a';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,sy);for(let x=0;x<=W;x+=20)ctx.lineTo(x,sy+Math.sin(x*.01)*8*S+Math.sin(x*.03)*3);ctx.lineTo(W,H);ctx.fill();
+ const sg=ctx.createLinearGradient(0,sy,0,H);sg.addColorStop(0,'rgba(0,0,0,0)');sg.addColorStop(1,'rgba(40,25,5,.35)');ctx.fillStyle=sg;ctx.fillRect(0,sy-10,W,H-sy+10);
+ for(let i=0;i<30;i++){ctx.fillStyle=i%3?'#b79c68':'#8d7b5c';ctx.beginPath();ctx.ellipse((i*97%100)/100*W,sy+14*S+(i*37%40)/40*(H-sy-20),5*S+i%4,3*S+i%3,0,0,7);ctx.fill();}
+ ctx.fillStyle='#5a6a6a';ctx.beginPath();ctx.ellipse(W*.78,sy+8,70*S,34*S,0,Math.PI,0);ctx.fill();ctx.fillStyle='#6f8080';ctx.beginPath();ctx.ellipse(W*.84,sy+10,45*S,24*S,0,Math.PI,0);ctx.fill();
+ // plants
+ for(const p of plants){const bx=p.x*W,bh=p.h*H;ctx.strokeStyle=p.c;ctx.lineCap='round';for(let k=0;k<3;k++){ctx.lineWidth=(5-k)*S+2;ctx.beginPath();ctx.moveTo(bx+k*8,sy+6);ctx.bezierCurveTo(bx+Math.sin(t*.8+p.ph+k)*30*S,sy-bh*.4,bx+Math.sin(t*.8+p.ph+1+k)*40*S,sy-bh*.7,bx+Math.sin(t*.8+p.ph+2)*45*S+k*8,sy-bh*(1-k*.12));ctx.stroke();}}
+ // dash trail (behind the fish)
+ for(const q of trail){ctx.fillStyle=`rgba(214,248,255,${(.5*q.l/.5).toFixed(3)})`;ctx.beginPath();ctx.ellipse(q.x,q.y,q.sz*1.45,q.sz*.34,0,0,7);ctx.fill();}
+ // far/near fish order
+ {const list=fish.map(o=>({o:o,z:o.z,k:0})).concat(SMALL.map(o=>({o:o,z:o.z,k:1})));
+  list.sort((a,b)=>a.z-b.z);
+  for(const it of list){if(it.k)drawSmall(it.o);else drawShark(it.o,t);}}
+
+ // bubbles
+ ctx.fillStyle='rgba(255,255,255,.35)';for(const b of bubbles){ctx.beginPath();ctx.arc(b.x*W+Math.sin(t+b.y*9)*6,b.y*H,b.r*S*1.5+1,0,7);ctx.fill();}
+ // pellets
+ for(const p of pellets){ctx.fillStyle='#e6a43a';ctx.beginPath();ctx.arc(p.x,p.y,4.5*S+2,0,7);ctx.fill();ctx.fillStyle='rgba(255,240,170,.8)';ctx.beginPath();ctx.arc(p.x-1,p.y-1,1.8*S+1,0,7);ctx.fill();}
+ for(const r of ripples){ctx.strokeStyle=`rgba(255,255,255,${.5*(1-r.t/1.5)})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(r.x,r.y,r.t*40*S+4,r.t*14*S+2,0,0,7);ctx.stroke();}
+ for(const s of sparks){ctx.fillStyle=`rgba(255,240,170,${s.l/.6})`;ctx.fillRect(s.x,s.y,2.5,2.5);}
+ // surface
+ ctx.strokeStyle='rgba(220,255,255,.55)';ctx.lineWidth=3;ctx.beginPath();for(let x=0;x<=W;x+=10)ctx.lineTo(x,6+Math.sin(x*.02+t*2)*2.5);ctx.stroke();
+ const vg=ctx.createRadialGradient(W/2,H/2,H*.4,W/2,H/2,H*1.1);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,15,25,.4)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+ drawClock();
+}
+let last=performance.now();
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;try{update(dt,n/1000);draw(n/1000);}catch(e){showErr();}requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+window.__drop=drop;
+window.__state={fish,SMALL,ptr,respawns,keys,scen,eaten,setScen,trail,dashAt,tapAt,pellets,clockGeom,get W(){return W},get H(){return H}};
+</script></body></html>

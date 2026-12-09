@@ -407,6 +407,7 @@ h1,h2,h3{margin:0}
     <div class="card">
       <div class="sec-title" style="margin:0 0 6px"><h3>القفل والباسورد</h3><span class="hint" id="lockHint"></span></div>
       <div class="row-btns" id="lockBtns"></div>
+      <p class="note" id="idleNote" style="margin:8px 0 0">الأبلكيشن بيقفل لوحده بعد ٥ دقايق من غير استخدام. لو نافذة مفتوحة أو بتاخد صورة، القفل بيستنى لحد ما تخلص، وأي حاجة كنت بتكتبها بتتحفظ وترجعلك بعد ما تفتح.</p>
       <div class="switch" id="faceRow">
         <div><b>Face ID</b><small>افتح بلمحة وش بدل ما تكتب الباسورد</small></div>
         <div class="tg" id="tgFaceId"></div>
@@ -459,9 +460,11 @@ const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
 
 const CATS = [
   {id:'online',   name:'شراء أونلاين',   ic:'🛍️', col:'#0f766e', ph:'اشتريت إيه ومن أي موقع؟'},
+  {id:'food',     name:'مأكولات ومشروبات', ic:'🍽️', col:'#d97706', ph:'أكلت أو شربت إيه؟ ومن فين؟'},
   {id:'cash',     name:'سحب نقدي',      ic:'🏧', col:'#f97316', ph:'سحبت من أي ماكينة أو بنك؟ وللإيه؟'},
   {id:'transfer', name:'تحويلات',       ic:'🔁', col:'#6d5ae6', ph:'حولت لمين؟ وعلشان إيه؟'},
   {id:'health',   name:'صحة وصيدلية',   ic:'💊', col:'#e11d48', ph:'دواء، كشف، تحاليل؟ اكتب التفاصيل'},
+  {id:'physio',   name:'علاج طبيعي',    ic:'🦵', col:'#0ea5e9', ph:'جلسة علاج طبيعي؟ فين وكام جلسة؟'},
   {id:'other',    name:'أخرى',          ic:'📌', col:'#64748b', ph:'اكتب تفاصيل المصروف'}
 ];
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
@@ -547,7 +550,11 @@ function shrink(file){
 }
 function pickImage(cb){
   const inp=$('#fileIn'); inp.value='';
+  pickerOpen = true; idleBump();
+  const pickerDone = ()=>{ pickerOpen = false; idleBump(); };
+  window.addEventListener('focus', ()=>{ setTimeout(pickerDone, 900); }, {once:true});
   inp.onchange=async ()=>{
+    pickerDone();
     const f=inp.files && inp.files[0]; if(!f) return;
     try{ const d=await shrink(f); cb(d); }
     catch(e){ toast('مقدرتش أقرا الصورة دي'); }
@@ -843,6 +850,11 @@ function openApp(){
   resetAdd();
   setView('home');
   renderAll();
+  if(idleDraft){
+    const d=idleDraft; idleDraft=null;
+    if(restoreAddDraft(d)) setTimeout(()=>toast('رجعتلك اللي كنت بتكتبه'), 80);
+  }
+  idleStart();
 }
 function init(){
   load();
@@ -1217,7 +1229,15 @@ function lockStart(){
   faceIdProbe();
   if(!lockRecordExists()){ showLock('setup'); return; }
   if(!hasLock()){ openApp(); return; }
-  if(sessionUnlocked()){ openApp(); return; }
+  if(sessionUnlocked()){
+    let la=0; try{ la=+(localStorage.getItem(ACTIVE_KEY)||0); }catch(e){}
+    if(la && (Date.now()-la) >= IDLE_LOCK_MS){
+      lockSession(); showLock('unlock');
+      setLockMsg(idleLockText(false), false);
+      return;
+    }
+    openApp(); return;
+  }
   showLock('unlock');
 }
 
@@ -1237,6 +1257,8 @@ function renderLockSettings(){
       $('#btnSetLock').onclick = openSetLock;
     }
   }
+  const idleNote=$('#idleNote');
+  if(idleNote) idleNote.textContent='الأبلكيشن بيقفل لوحده بعد '+idleDurText()+' من غير استخدام. لو نافذة مفتوحة أو بتاخد صورة، القفل بيستنى لحد ما تخلص، وأي حاجة كنت بتكتبها بتتحفظ وترجعلك بعد ما تفتح.';
   const row=$('#faceRow'), note=$('#faceNote'), tg=$('#tgFaceId');
   const sup = faceIdSupported();
   if(row) row.style.display = sup? 'flex':'none';
@@ -1339,6 +1361,98 @@ function bindFaceToggle(){
     }
   };
 }
+
+/* ---------- قفل تلقائي بعد ٥ دقايق بدون استخدام ---------- */
+const IDLE_LOCK_MS = 5*60*1000;
+const IDLE_TICK_MS = 1000;
+const ACTIVE_KEY = 'masrofi_last_active';
+let idleLast = Date.now();
+let idleTimer = null;
+let idleWriteAt = 0;
+let pickerOpen = false;
+let idleDraft = null;
+
+function arNum(n){ return String(n).replace(/[0-9]/g, d=>'٠١٢٣٤٥٦٧٨٩'[+d]); }
+function idleDurText(){
+  const m = Math.round(IDLE_LOCK_MS/60000);
+  if(IDLE_LOCK_MS < 60000) return 'أقل من دقيقة';
+  if(m===1) return 'دقيقة واحدة';
+  if(m===2) return 'دقيقتين';
+  const w=['','دقيقة واحدة','دقيقتين','تلات','أربع','خمس','ست','سبع','تمان','تسع','عشر'];
+  if(m<=10) return w[m]+' دقايق';
+  return arNum(m)+' دقيقة';
+}
+function idleLockText(withDraft){
+  const base = 'اتقفل تلقائي بعد '+idleDurText()+' بدون استخدام';
+  return withDraft ? base+' — اللي كنت بتكتبه محفوظ وهيرجعلك بعد ما تفتح' : base;
+}
+function idleBump(){
+  idleLast = Date.now();
+  if(idleLast - idleWriteAt > 5000){
+    idleWriteAt = idleLast;
+    try{ localStorage.setItem(ACTIVE_KEY, String(idleLast)); }catch(e){}
+  }
+}
+function sheetIsOpen(){ const s=$('#sheet'); return !!(s && s.classList.contains('on')); }
+function idlePaused(){
+  if(document.body.classList.contains('locked')) return true;
+  if(pickerOpen) return true;
+  if(sheetIsOpen()) return true;
+  return false;
+}
+function idleStart(){
+  idleBump();
+  if(idleTimer) return;
+  idleTimer = setInterval(idleTick, IDLE_TICK_MS);
+}
+function idleTick(){
+  if(idlePaused()){ idleBump(); return; }
+  if(Date.now() - idleLast >= IDLE_LOCK_MS) autoLockNow();
+}
+function addFormHasData(){
+  if(addImg) return true;
+  if(($('#aCat').value||'').trim()) return true;
+  if(($('#aDet').value||'').trim()) return true;
+  if(($('#aAmt').value||'').trim()) return true;
+  return false;
+}
+function snapshotAddDraft(){
+  if(UI.view!=='add' || !addFormHasData()) return null;
+  return {cat:$('#aCat').value||'', det:$('#aDet').value||'', amt:$('#aAmt').value||'', date:$('#aDate').value||'', img:addImg};
+}
+function restoreAddDraft(d){
+  if(!d) return false;
+  setView('add');
+  $('#aCat').value = d.cat || '';
+  const w=$('#aDetWrap');
+  if(d.cat && CAT[d.cat]){
+    w.style.display='block';
+    $('#aDetLbl').textContent='التفاصيل: '+CAT[d.cat].name;
+    $('#aDet').placeholder=CAT[d.cat].ph;
+  } else {
+    w.style.display='none';
+  }
+  $('#aDet').value = d.det||'';
+  $('#aAmt').value = d.amt||'';
+  $('#aDate').value = d.date||todayISO();
+  addImg = d.img||null; paintAddImg();
+  return true;
+}
+function autoLockNow(){
+  if(document.body.classList.contains('locked')) return;
+  if(!hasLock()) return;
+  const d = snapshotAddDraft();
+  if(d) idleDraft = d;
+  closeSheet();
+  lockSession();
+  showLock('unlock');
+  setLockMsg(idleLockText(!!d), false);
+}
+['pointerdown','touchstart','mousedown','keydown','input','change','wheel','scroll'].forEach(ev=>{
+  document.addEventListener(ev, idleBump, {passive:true, capture:true});
+});
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) idleTick(); });
+window.addEventListener('focus', idleTick);
 
 </script>
 </body>

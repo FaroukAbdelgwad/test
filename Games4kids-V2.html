@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fdf2f8">
+<meta name="description" content="Games4kids - تطبيق تعليم كلمات إنجليزي للأطفال: حيوانات ومواصلات وفاكهة وألوان، نطق عربي أو إنجليزي و٤ ألعاب">
+<title>Games4kids</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",system-ui,-apple-system,sans-serif;background:linear-gradient(180deg,#eef2ff 0%,#fdf2f8 52%,#ecfeff 100%);background-attachment:fixed;color:#1f2937;min-height:100vh;min-height:100dvh;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+.app{max-width:520px;margin:0 auto;padding:0 14px calc(26px + env(safe-area-inset-bottom))}
+.topbar{position:sticky;top:0;z-index:12;display:flex;align-items:center;gap:10px;padding:10px 2px 8px;background:linear-gradient(180deg,rgba(238,242,255,.97) 60%,rgba(238,242,255,0));backdrop-filter:blur(6px)}
+.topbar h1{flex:1;margin:0;font-size:19px;font-weight:800;color:#0f172a;text-align:center;letter-spacing:.2px}
+.iconbtn{width:46px;height:46px;min-width:46px;border-radius:16px;border:2px solid #e5e7eb;background:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#111827;box-shadow:0 3px 8px rgba(15,23,42,.07);touch-action:manipulation}
+.iconbtn:active{transform:scale(.94)}
+.iconbtn[hidden]{visibility:hidden;display:flex}
+.screen{display:none}
+.screen.active{display:block;animation:fade .22s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hero{margin:6px 0 14px;background:linear-gradient(135deg,#6366f1,#8b5cf6 55%,#ec4899);border-radius:28px;padding:20px 18px;color:#fff;box-shadow:0 14px 30px rgba(99,102,241,.28)}
+.hero .kicker{font-size:13px;font-weight:700;opacity:.9;letter-spacing:.3px}
+.hero h2{margin:4px 0 6px;font-size:26px;line-height:1.25;font-weight:900}
+.hero p{margin:0;font-size:14px;font-weight:600;opacity:.95;line-height:1.5}
+.hero .row{display:flex;gap:6px;font-size:26px;margin-top:12px;justify-content:flex-start}
+.big-btn{display:flex;align-items:center;gap:14px;width:100%;min-height:92px;border:none;border-radius:26px;padding:16px 18px;font:inherit;font-weight:800;font-size:22px;color:#fff;cursor:pointer;box-shadow:0 10px 22px rgba(15,23,42,.16);transition:transform .12s ease,box-shadow .12s ease;touch-action:manipulation;margin-bottom:12px;text-align:start}
+.big-btn:active{transform:scale(.975)}
+.big-btn .ico{font-size:36px;line-height:1}
+.big-btn .lbl{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.big-btn.center{justify-content:center;text-align:center}
+.big-btn.center .lbl{align-items:center}
+.big-btn small{font-size:13.5px;font-weight:600;opacity:.94;line-height:1.35}
+.btn-learn{background:linear-gradient(135deg,#f97316,#fb923c)}
+.btn-game{background:linear-gradient(135deg,#0ea5e9,#2563eb)}
+.btn-settings{background:linear-gradient(135deg,#64748b,#475569);min-height:64px;font-size:18px;box-shadow:0 8px 18px rgba(71,85,105,.22)}
+.btn-settings .ico{font-size:26px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 10px}
+.chip{flex:0 0 auto;border:2px solid #e5e7eb;background:#fff;border-radius:999px;padding:0 12px;height:44px;font:inherit;font-weight:800;font-size:14px;color:#374151;cursor:pointer;display:flex;align-items:center;gap:5px;touch-action:manipulation}
+.chip.on{background:#111827;color:#fff;border-color:#111827}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.card{background:#fff;border:2px solid #e5e7eb;border-radius:20px;padding:10px 5px 9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-shadow:0 4px 10px rgba(15,23,42,.06);min-height:108px;touch-action:manipulation;font:inherit}
+.card:active{transform:scale(.95)}
+.card .en{font-size:14.5px;font-weight:800;color:#111827;text-align:center;line-height:1.12;word-break:break-word}
+.card .ar{font-size:11px;color:#6b7280;font-weight:600;text-align:center}
+.card.speaking{border-color:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.2)}
+.swatch{display:inline-block;vertical-align:middle;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #e5e7eb,0 3px 8px rgba(15,23,42,.18)}
+.backdrop{position:fixed;inset:0;background:rgba(15,23,42,.38);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+.backdrop.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;background:#fff;border-radius:28px 28px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(112%);transition:transform .3s cubic-bezier(.22,1,.36,1);z-index:30;box-shadow:0 -12px 40px rgba(15,23,42,.22);max-height:88vh;overflow-y:auto}
+.sheet.open{transform:translateY(0)}
+.sheet .grip{width:44px;height:5px;border-radius:99px;background:#e5e7eb;margin:0 auto 12px}
+.sheet-top{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:12px}
+.sheet-top .en{font-size:32px;font-weight:900;color:#0f172a;letter-spacing:.3px}
+.sheet-top .ar{font-size:17px;font-weight:700;color:#6b7280}
+.sheet .hint{font-size:12.5px;color:#6b7280;text-align:center;margin:2px 0 12px;font-weight:600}
+.sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.act{min-height:58px;border-radius:18px;border:2px solid #e5e7eb;background:#fff;font:inherit;font-weight:800;font-size:15px;color:#111827;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;touch-action:manipulation;padding:6px 8px}
+.act:active{transform:scale(.96)}
+.act.primary{background:#111827;color:#fff;border-color:#111827}
+.act.blue{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.act.rec{background:#fee2e2;border-color:#fecaca;color:#b91c1c}
+.act.rec.live{background:#dc2626;border-color:#dc2626;color:#fff;animation:pulse 1s infinite}
+.act[disabled]{opacity:.42;cursor:default}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.5)}50%{box-shadow:0 0 0 12px rgba(220,38,38,0)}}
+.recbar{display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;font-weight:700;color:#b91c1c;min-height:22px;margin-top:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:#dc2626;animation:pulse 1s infinite}
+.seg{display:flex;gap:5px;background:#fff;border:2px solid #e5e7eb;border-radius:999px;padding:4px}
+.seg button{flex:1;min-height:42px;border:none;border-radius:999px;background:transparent;font:inherit;font-weight:800;font-size:14px;color:#374151;cursor:pointer;touch-action:manipulation}
+.seg button.on{background:#111827;color:#fff}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:4px 0 12px}
+.mode{background:#fff;border:2px solid #e5e7eb;border-radius:20px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;font:inherit;cursor:pointer;box-shadow:0 4px 10px rgba(15,23,42,.06);text-align:center;touch-action:manipulation}
+.mode:active{transform:scale(.97)}
+.mode.on{border-color:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+.mode .m-ico{font-size:30px;line-height:1.1}
+.mode .m-name{font-size:15px;font-weight:900;color:#111827}
+.mode .m-sub{font-size:11.5px;font-weight:600;color:#6b7280;line-height:1.35}
+.game-head{display:flex;align-items:center;gap:10px;margin:2px 0 10px;flex-wrap:wrap}
+.pill{background:#fff;border:2px solid #e5e7eb;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:800;color:#374151;box-shadow:0 3px 8px rgba(15,23,42,.06)}
+.progress{height:12px;border-radius:99px;background:#e5e7eb;overflow:hidden;margin-bottom:14px}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#84cc16);border-radius:99px;transition:width .3s ease}
+.q{background:#fff;border-radius:24px;padding:14px;box-shadow:0 8px 20px rgba(15,23,42,.08);margin-bottom:12px;text-align:center}
+.q .prompt{font-size:15px;font-weight:800;color:#475569;margin:2px 0 10px}
+.speak-btn{margin:2px auto 4px;min-height:66px;min-width:66px;border-radius:50%;border:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 18px rgba(37,99,235,.32);touch-action:manipulation}
+.speak-btn:active{transform:scale(.94)}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{min-height:116px;border-radius:22px;border:3px solid #e5e7eb;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:inherit;cursor:pointer;box-shadow:0 5px 12px rgba(15,23,42,.07);touch-action:manipulation;padding:8px}
+.opt:active{transform:scale(.96)}
+.opt .opt-name{font-size:19px;font-weight:900;color:#111827;letter-spacing:.2px}
+.opt.correct{border-color:#22c55e;background:#f0fdf4}
+.opt.wrong{border-color:#ef4444;background:#fef2f2;animation:shake .38s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.feedback{min-height:26px;text-align:center;font-size:17px;font-weight:900;margin-top:12px}
+.feedback.ok{color:#16a34a}
+.feedback.no{color:#dc2626}
+.next-btn{width:100%;min-height:58px;border-radius:18px;border:none;background:#111827;color:#fff;font:inherit;font-weight:800;font-size:18px;margin-top:10px;cursor:pointer;touch-action:manipulation}
+.next-btn[hidden]{display:none}
+.result{background:#fff;border-radius:26px;padding:22px 16px;text-align:center;box-shadow:0 10px 26px rgba(15,23,42,.1)}
+.result .stars{font-size:40px;letter-spacing:6px}
+.result h3{margin:8px 0 4px;font-size:24px;font-weight:900;color:#0f172a}
+.result p{margin:0 0 14px;font-size:15px;font-weight:700;color:#475569;line-height:1.5}
+.start-card{background:#fff;border-radius:24px;padding:18px 14px;box-shadow:0 8px 20px rgba(15,23,42,.08)}
+.start-card h3{margin:0 0 4px;font-size:19px;font-weight:900;color:#0f172a}
+.start-card p{margin:0 0 12px;font-size:13.5px;font-weight:600;color:#64748b;line-height:1.5}
+.mem{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.mcard{position:relative;min-height:84px;border-radius:18px;border:2px solid transparent;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 10px rgba(15,23,42,.12);padding:4px}
+.mcard .back{font-size:26px;opacity:.9}
+.mcard.open{background:#fff;border-color:#e5e7eb;box-shadow:0 4px 10px rgba(15,23,42,.06)}
+.mcard.done{background:#f0fdf4;border-color:#22c55e;box-shadow:none}
+.slots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.slot{width:34px;height:46px;border-radius:10px;border:2px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#111827;background:#fff;text-transform:uppercase}
+.slot.filled{border-style:solid;border-color:#2563eb;background:#eff6ff}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
+.tile{min-width:48px;height:54px;padding:0 10px;border-radius:14px;border:2px solid #e5e7eb;background:#fff;font:inherit;font-weight:900;font-size:22px;color:#111827;cursor:pointer;text-transform:uppercase;box-shadow:0 3px 8px rgba(15,23,42,.07);touch-action:manipulation}
+.tile.used{opacity:.22;pointer-events:none}
+.tile.shake{animation:shake .3s;border-color:#ef4444}
+.set{background:#fff;border-radius:20px;padding:14px;margin-bottom:10px;box-shadow:0 5px 14px rgba(15,23,42,.07)}
+.set .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.set label{font-size:15px;font-weight:800;color:#111827}
+.set .val{font-size:13px;font-weight:800;color:#2563eb;background:#eff6ff;border-radius:99px;padding:3px 10px;min-width:52px;text-align:center}
+.set small{display:block;font-size:12.5px;color:#6b7280;font-weight:600;line-height:1.5;margin-top:6px}
+select{width:100%;min-height:52px;border-radius:14px;border:2px solid #e5e7eb;background:#fff;font:inherit;font-weight:700;font-size:15px;padding:0 10px;color:#111827}
+input[type=range]{width:100%;height:34px;accent-color:#2563eb}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.switch input{width:26px;height:26px;accent-color:#16a34a}
+.warn{background:#fff7ed;border:2px solid #fed7aa;color:#9a3412;border-radius:16px;padding:11px 13px;font-size:13px;font-weight:700;line-height:1.55;margin-bottom:10px}
+.warn[hidden]{display:none}
+.note{font-size:12px;color:#94a3b8;font-weight:600;text-align:center;line-height:1.6;margin:14px 0 0}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button class="iconbtn" id="backBtn" aria-label="رجوع" hidden>→</button>
+    <h1 id="topTitle">Games4kids</h1>
+    <button class="iconbtn" id="gearBtn" aria-label="الإعدادات">⚙️</button>
+  </header>
+
+  <main>
+    <!-- ============ HOME ============ -->
+    <section class="screen active" id="screen-home">
+      <div class="hero">
+        <div class="kicker">Animals · Transport · Fruits · Colors</div>
+        <h2>كلماتي بالإنجليزي</h2>
+        <p>دوس على الصورة تسمع الاسم عربي أو إنجليزي، وفيه ٤ ألعاب.</p>
+        <div class="row">🐱 🚌 🍎 🔴</div>
+      </div>
+
+      <div class="set" style="margin-bottom:12px">
+        <div class="row"><label>الكلمة تتقرأ بـ</label></div>
+        <div class="seg" id="homeLang"></div>
+        <small id="langNote"></small>
+      </div>
+
+      <button class="big-btn btn-learn" id="goLearn">
+        <span class="ico">👆</span>
+        <span class="lbl">تعلّم<small>دوس على أي صورة تسمع اسمها</small></span>
+      </button>
+      <button class="big-btn btn-game" id="goGame">
+        <span class="ico">🎮</span>
+        <span class="lbl">ألعاب<small>٤ ألعاب: أسئلة، ذاكرة، حروف، وتحدي وقت</small></span>
+      </button>
+      <button class="big-btn btn-settings" id="goSettings">
+        <span class="ico">⚙️</span>
+        <span class="lbl">الإعدادات<small>الصوت واللغة والسرعة</small></span>
+      </button>
+      <p class="note">التطبيق شغّال أوفلاين من غير إنترنت ومن غير إعلانات.</p>
+    </section>
+
+    <!-- ============ LEARN ============ -->
+    <section class="screen" id="screen-learn">
+      <div class="chips" id="learnChips"></div>
+      <div class="grid" id="learnGrid"></div>
+      <p class="note">دوس على أي كلمة تسمع النطق، وتقدر تسجّل صوت طفلك من الشاشة اللي بتفتح.</p>
+    </section>
+
+    <!-- ============ GAME ============ -->
+    <section class="screen" id="screen-game">
+      <div id="gameStart">
+        <div class="start-card">
+          <h3>اختار اللعبة</h3>
+          <p id="modeDesc"></p>
+          <div class="modes" id="modeCards"></div>
+          <div class="chips" id="gameChips"></div>
+          <button class="big-btn btn-game center" id="startGame" style="margin:6px 0 0">
+            <span class="lbl">يلا ابدأ</span>
+          </button>
+        </div>
+      </div>
+      <div id="gamePlay" hidden></div>
+      <div id="gameResult" hidden></div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="screen" id="screen-settings">
+      <div class="warn" id="voiceWarn" hidden></div>
+      <div class="set">
+        <div class="row"><label for="sayLangSel">لغة النطق</label></div>
+        <select id="sayLangSel">
+          <option value="en">إنجليزي بس</option>
+          <option value="ar">عربي بس</option>
+          <option value="both">إنجليزي وبعدين عربي</option>
+        </select>
+        <small>دي اللغة اللي التطبيق بينطق بيها الكلمة لما الطفل يدوس عليها.</small>
+      </div>
+      <div class="set">
+        <div class="row"><label for="voiceSel">صوت الإنجليزي</label></div>
+        <select id="voiceSel"></select>
+        <small id="voiceInfo"></small>
+      </div>
+      <div class="set">
+        <div class="row"><label for="arVoiceSel">صوت العربي</label></div>
+        <select id="arVoiceSel"></select>
+        <small id="arVoiceInfo"></small>
+      </div>
+      <div class="set">
+        <div class="row"><label for="rateRange">سرعة الكلام</label><span class="val" id="rateVal">0.9</span></div>
+        <input type="range" id="rateRange" min="0.5" max="1.4" step="0.1" value="0.9">
+        <small>أبطأ = أوضح للأطفال الصغيرين.</small>
+      </div>
+      <div class="set">
+        <div class="row"><label for="pitchRange">درجة الصوت</label><span class="val" id="pitchVal">1.0</span></div>
+        <input type="range" id="pitchRange" min="0.7" max="1.5" step="0.1" value="1">
+        <small>غيّرها لو الصوت عالي أو واطي أكتر من اللازم.</small>
+      </div>
+      <div class="set">
+        <div class="switch"><label for="showAr">إظهار الاسم العربي</label><input type="checkbox" id="showAr" checked></div>
+        <small>لو قفلتها، الطفل يشوف الإنجليزي بس.</small>
+      </div>
+      <div class="set">
+        <button class="act primary" id="testVoice" style="width:100%">🔊 جرّب الصوت</button>
+      </div>
+      <div class="set">
+        <button class="act" id="clearRecs" style="width:100%">🗑 امسح كل التسجيلات</button>
+        <small id="recCount">مفيش تسجيلات محفوظة.</small>
+      </div>
+      <p class="note">الإعدادات بتتحفظ على الجهاز. التسجيلات بتتشال لما تقفل الصفحة.</p>
+    </section>
+  </main>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="بطاقة الكلمة">
+  <div class="grip"></div>
+  <div id="sheetBody"></div>
+</div>
+<script>
+"use strict";
+(function(){
+/* ================= data ================= */
+var DATA = {
+  animals:{name:"حيوانات", icon:"🐱", items:[
+    {en:"Cat", ar:"قطة", e:"🐱"},{en:"Dog", ar:"كلب", e:"🐶"},{en:"Lion", ar:"أسد", e:"🦁"},
+    {en:"Elephant", ar:"فيل", e:"🐘"},{en:"Monkey", ar:"قرد", e:"🐵"},{en:"Cow", ar:"بقرة", e:"🐮"},
+    {en:"Horse", ar:"حصان", e:"🐴"},{en:"Rabbit", ar:"أرنب", e:"🐰"},{en:"Tiger", ar:"نمر", e:"🐯"},
+    {en:"Bear", ar:"دب", e:"🐻"},{en:"Duck", ar:"بطة", e:"🦆"},{en:"Fish", ar:"سمكة", e:"🐟"},
+    {en:"Frog", ar:"ضفدع", e:"🐸"},{en:"Chicken", ar:"فرخة", e:"🐔"},{en:"Giraffe", ar:"زرافة", e:"🦒"},
+    {en:"Turtle", ar:"سلحفاة", e:"🐢"},{en:"Butterfly", ar:"فراشة", e:"🦋"},{en:"Bee", ar:"نحلة", e:"🐝"}
+  ]},
+  transport:{name:"مواصلات", icon:"🚌", items:[
+    {en:"Car", ar:"عربية", e:"🚗"},{en:"Bus", ar:"أتوبيس", e:"🚌"},{en:"Truck", ar:"شاحنة", e:"🚚"},
+    {en:"Bicycle", ar:"عجلة", e:"🚲"},{en:"Motorcycle", ar:"موتوسيكل", e:"🏍️"},{en:"Train", ar:"قطار", e:"🚆"},
+    {en:"Airplane", ar:"طيارة", e:"✈️"},{en:"Ship", ar:"سفينة", e:"🚢"},{en:"Sailboat", ar:"مركب شراعي", e:"⛵"},
+    {en:"Helicopter", ar:"هليكوبتر", e:"🚁"},{en:"Rocket", ar:"صاروخ", e:"🚀"},{en:"Taxi", ar:"تاكسي", e:"🚕"},
+    {en:"Tractor", ar:"تراكتور", e:"🚜"},{en:"Ambulance", ar:"إسعاف", e:"🚑"},{en:"Fire truck", ar:"عربية مطافي", e:"🚒"},
+    {en:"Police car", ar:"عربية بوليس", e:"🚓"}
+  ]},
+  fruits:{name:"فاكهة", icon:"🍎", items:[
+    {en:"Apple", ar:"تفاحة", e:"🍎"},{en:"Banana", ar:"موزة", e:"🍌"},{en:"Grapes", ar:"عنب", e:"🍇"},
+    {en:"Orange", ar:"برتقانة", e:"🍊"},{en:"Strawberry", ar:"فراولة", e:"🍓"},{en:"Watermelon", ar:"بطيخ", e:"🍉"},
+    {en:"Pineapple", ar:"أناناس", e:"🍍"},{en:"Mango", ar:"مانجة", e:"🥭"},{en:"Peach", ar:"خوخة", e:"🍑"},
+    {en:"Pear", ar:"كمثرى", e:"🍐"},{en:"Cherries", ar:"كرز", e:"🍒"},{en:"Kiwi", ar:"كيوي", e:"🥝"},
+    {en:"Lemon", ar:"ليمون", e:"🍋"},{en:"Coconut", ar:"جوز هند", e:"🥥"},{en:"Melon", ar:"شمامة", e:"🍈"},
+    {en:"Avocado", ar:"أفوكادو", e:"🥑"}
+  ]},
+  colors:{name:"ألوان", icon:"🎨", items:[
+    {en:"Red", ar:"أحمر", c:"#ef4444"},{en:"Blue", ar:"أزرق", c:"#2563eb"},{en:"Green", ar:"أخضر", c:"#22c55e"},
+    {en:"Yellow", ar:"أصفر", c:"#facc15"},{en:"Orange", ar:"برتقالي", c:"#f97316"},{en:"Purple", ar:"بنفسجي", c:"#8b5cf6"},
+    {en:"Pink", ar:"وردي", c:"#ec4899"},{en:"Brown", ar:"بني", c:"#8b5a2b"},{en:"Black", ar:"أسود", c:"#111827"},
+    {en:"White", ar:"أبيض", c:"#ffffff"},{en:"Gray", ar:"رمادي", c:"#9ca3af"},{en:"Cyan", ar:"سماوي", c:"#06b6d4"}
+  ]}
+};
+var SECTION_KEYS = ["animals","transport","fruits","colors"];
+var MODES = [
+  {k:"quiz", ico:"🎯", name:"تحدي الأسئلة", sub:"١٠ أسئلة: اسمع واختار، أو شوف واختار", desc:"١٠ أسئلة على القسم اللي تختاره: مرة تسمع الكلمة وتختار الصورة، ومرة تشوف الصورة وتختار الاسم. في الآخر نجوم."},
+  {k:"memory", ico:"🃏", name:"لعبة الذاكرة", sub:"اقلّب الكروت ولاقي الأزواج", desc:"١٢ كارت مقفول. افتح كرتين: لو نفس الصورة خدهم، وكل زوج تتلاقيه التطبيق يقول اسمه. خلّص الـ٦ أزواج بأقل حركات."},
+  {k:"spell", ico:"🔤", name:"رتّب الحروف", sub:"كوّن الكلمة من حروفها", desc:"٦ كلمات. هتشوف الصورة وحروف الكلمة مبعترة، دوس على الحروف بالترتيب الصح. فيه زرار يسمّعك الكلمة لو احتجت."},
+  {k:"speed", ico:"⏱️", name:"تحدي الوقت", sub:"٦٠ ثانية: كام كلمة تعرفها؟", desc:"٦٠ ثانية بس. كل صورة و٤ أسماء، اختار الصح بسرعة واجمع أعلى رقم قبل ما الوقت يخلص."}
+];
+
+/* ================= state ================= */
+var S = { section:"animals", gameSection:"all", gameMode:"quiz",
+  settings:{ enVoice:"", arVoice:"", rate:0.9, pitch:1, showAr:true, sayLang:"en" } };
+var sheetCtx = null;
+var recordings = new Map();
+var rec = { media:null, stream:null, chunks:[], key:null, timer:null };
+var audioEl = null;
+
+function $(id){ return document.getElementById(id); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function ar(n){ return String(n).replace(/[0-9]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".charAt(Number(d)); }); }
+function keyOf(section,item){ return section+"|"+item.en; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function visual(item, px){
+  px = px || 46;
+  if(item.c) return '<span class="swatch" style="background:'+esc(item.c)+';width:'+px+'px;height:'+px+'px"></span>';
+  return '<span class="emoji" style="font-size:'+Math.round(px*0.88)+'px;line-height:1.1">'+item.e+'</span>';
+}
+function poolFor(section, noSpace){
+  var keys = section==="all" ? SECTION_KEYS : [section];
+  var out = [];
+  keys.forEach(function(k){
+    DATA[k].items.forEach(function(it){
+      if(noSpace && it.en.indexOf(" ")!==-1) return;
+      out.push({section:k, item:it});
+    });
+  });
+  return out;
+}
+
+/* ================= settings ================= */
+function loadSettings(){
+  try{
+    var raw = localStorage.getItem("games4kidsSettings");
+    if(raw){
+      var o = JSON.parse(raw);
+      if(o && typeof o==="object"){
+        if(typeof o.enVoice==="string") S.settings.enVoice = o.enVoice;
+        else if(typeof o.voiceURI==="string") S.settings.enVoice = o.voiceURI;
+        if(typeof o.arVoice==="string") S.settings.arVoice = o.arVoice;
+        if(typeof o.rate==="number") S.settings.rate = o.rate;
+        if(typeof o.pitch==="number") S.settings.pitch = o.pitch;
+        if(typeof o.showAr==="boolean") S.settings.showAr = o.showAr;
+        if(o.sayLang==="en"||o.sayLang==="ar"||o.sayLang==="both") S.settings.sayLang = o.sayLang;
+      }
+    }
+  }catch(e){}
+}
+function saveSettings(){
+  try{ localStorage.setItem("games4kidsSettings", JSON.stringify(S.settings)); }catch(e){}
+}
+
+/* ================= speech ================= */
+var allVoices = [], enVoices = [], arVoices = [];
+function fillVoiceSelect(sel, list, current){
+  if(!sel) return;
+  var html = '<option value="">افتراضي (الأفضل المتاح)</option>';
+  list.forEach(function(v){ html += '<option value="'+esc(v.voiceURI)+'">'+esc(v.name)+' ('+esc(v.lang)+')</option>'; });
+  if(!list.length) html += '<option value="" disabled>مفيش صوت من النوع ده على الجهاز</option>';
+  sel.innerHTML = html;
+  var ok = current && list.some(function(v){ return v.voiceURI===current; });
+  sel.value = ok ? current : "";
+}
+function refreshVoices(){
+  if(!("speechSynthesis" in window)){
+    var w = $("voiceWarn");
+    if(w){ w.hidden=false; w.textContent = "المتصفح ده مش بيدعم النطق الصوتي. الكلمات هتظهر مكتوبة بس."; }
+    return;
+  }
+  var all = [];
+  try{ all = speechSynthesis.getVoices() || []; }catch(e){ all = []; }
+  allVoices = all;
+  enVoices = all.filter(function(v){ return /^en([-_]|$)/i.test(v.lang||""); });
+  arVoices = all.filter(function(v){ return /^ar([-_]|$)/i.test(v.lang||""); });
+  fillVoiceSelect($("voiceSel"), enVoices, S.settings.enVoice);
+  fillVoiceSelect($("arVoiceSel"), arVoices, S.settings.arVoice);
+  var vi = $("voiceInfo");
+  if(vi){
+    vi.textContent = enVoices.length
+      ? ("متاح " + ar(enVoices.length) + " صوت إنجليزي على الجهاز. الأفضل لطفل: صوت واضح وبطيء شوية.")
+      : (all.length ? "مفيش صوت إنجليزي على الجهاز، فالنطق هيستخدم الصوت الافتراضي." : "المتصفح لسه بيحمّل الأصوات، استنى ثانية أو دوس على أي كلمة.");
+  }
+  var ai = $("arVoiceInfo");
+  if(ai){
+    ai.textContent = arVoices.length
+      ? ("متاح " + ar(arVoices.length) + " صوت عربي على الجهاز.")
+      : "مفيش صوت عربي على الجهاز. على أندرويد: الإعدادات > تحويل النص لكلام > تثبيت العربية. على الآيفون الأصوات العربية موجودة غالبًا، جرّب تقفل التطبيق وتفتحه تاني.";
+  }
+  var warn = $("voiceWarn");
+  if(warn){
+    if(all.length && !enVoices.length){
+      warn.hidden = false;
+      warn.textContent = "مفيش صوت إنجليزي متاح على الجهاز. النطق الإنجليزي هيطلع بصوت الجهاز الافتراضي وممكن يكون غريب. الحل: Settings > Text-to-speech في الأندرويد ونزّل English (United States).";
+    } else { warn.hidden = true; }
+  }
+  renderHomeLang();
+}
+function pickEnVoice(){
+  if(S.settings.enVoice){
+    for(var i=0;i<enVoices.length;i++){ if(enVoices[i].voiceURI===S.settings.enVoice) return enVoices[i]; }
+  }
+  if(enVoices.length){
+    var pref = enVoices.filter(function(v){ return /en[-_]US/i.test(v.lang) && /google|samantha|zira|aria|jenny/i.test(v.name); });
+    if(pref.length) return pref[0];
+    var us = enVoices.filter(function(v){ return /en[-_]US/i.test(v.lang); });
+    if(us.length) return us[0];
+    return enVoices[0];
+  }
+  return null;
+}
+function pickArVoice(){
+  if(S.settings.arVoice){
+    for(var i=0;i<arVoices.length;i++){ if(arVoices[i].voiceURI===S.settings.arVoice) return arVoices[i]; }
+  }
+  if(arVoices.length){
+    var eg = arVoices.filter(function(v){ return /^ar[-_]EG/i.test(v.lang||""); });
+    if(eg.length) return eg[0];
+    return arVoices[0];
+  }
+  return null;
+}
+function canArabic(){ return arVoices.length>0 || allVoices.length===0; }
+function speak(text, lang, cb){
+  if(!("speechSynthesis" in window)){ if(cb) setTimeout(cb,300); return false; }
+  var isAr = (lang==="ar");
+  try{ speechSynthesis.cancel(); }catch(e){}
+  var u = new SpeechSynthesisUtterance(text);
+  u.lang = isAr ? "ar-EG" : "en-US";
+  u.rate = isAr ? Math.max(0.55, S.settings.rate*0.95) : S.settings.rate;
+  u.pitch = S.settings.pitch;
+  u.volume = 1;
+  var v = isAr ? pickArVoice() : pickEnVoice();
+  if(v){ try{ u.voice = v; if(v.lang) u.lang = v.lang; }catch(e){} }
+  if(cb) u.onend = function(){ try{ cb(); }catch(e){} };
+  try{ speechSynthesis.speak(u); }catch(e){ if(cb) setTimeout(cb,300); return false; }
+  return true;
+}
+function sayItem(item, cb){
+  var lang = S.settings.sayLang;
+  if(lang==="ar"){ speak(item.ar, "ar", cb); return; }
+  if(lang==="en"){ speak(item.en, "en", cb); return; }
+  speak(item.en, "en", function(){ setTimeout(function(){ speak(item.ar, "ar", cb); }, 240); });
+}
+function langLabel(){
+  return S.settings.sayLang==="ar" ? "عربي" : (S.settings.sayLang==="both" ? "إنجليزي وبعدين عربي" : "إنجليزي");
+}
+
+/* ================= navigation ================= */
+var SCREENS = { home:"Games4kids", learn:"تعلّم", game:"ألعاب", settings:"الإعدادات" };
+function stopAll(){
+  try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+  if(MEM.lock) MEM.lock = false;
+  if(SPD.timer){ clearInterval(SPD.timer); SPD.timer = null; }
+  if(Q.adv){ clearTimeout(Q.adv); Q.adv = null; }
+  if(SP.timer){ clearTimeout(SP.timer); SP.timer = null; }
+}
+function show(name){
+  stopAll();
+  ["home","learn","game","settings"].forEach(function(k){
+    var el = $("screen-"+k);
+    if(el) el.classList.toggle("active", k===name);
+  });
+  $("topTitle").textContent = SCREENS[name] || "";
+  $("backBtn").hidden = (name==="home");
+  $("gearBtn").style.visibility = (name==="settings") ? "hidden" : "visible";
+  window.scrollTo(0,0);
+}
+
+/* ================= home language switch ================= */
+var LANG_MAP = { en:"إنجليزي", ar:"عربي", both:"الاتنين" };
+function renderHomeLang(){
+  var box = $("homeLang");
+  if(!box) return;
+  box.innerHTML = ["en","ar","both"].map(function(k){
+    return '<button data-lang="'+k+'" class="'+(S.settings.sayLang===k?'on':'')+'">'+LANG_MAP[k]+'</button>';
+  }).join("");
+  var note = $("langNote");
+  if(note){
+    if(!canArabic()) note.textContent = "مفيش صوت عربي على الجهاز، فالعربي ممكن يطلع غريب. تنزيل صوت عربي من إعدادات الجهاز هيحل الموضوع.";
+    else note.textContent = "لو اخترت «الاتنين» التطبيق يقول الكلمة إنجليزي وبعدين عربي.";
+  }
+  var sel = $("sayLangSel");
+  if(sel) sel.value = S.settings.sayLang;
+}
+
+/* ================= learn ================= */
+function renderLearnChips(){
+  $("learnChips").innerHTML = SECTION_KEYS.map(function(k){
+    return '<button class="chip'+(S.section===k?' on':'')+'" data-sec="'+k+'">'+DATA[k].name+'</button>';
+  }).join("");
+}
+function renderLearn(){
+  renderLearnChips();
+  var d = DATA[S.section];
+  $("learnGrid").innerHTML = d.items.map(function(it, i){
+    var arName = S.settings.showAr ? '<span class="ar">'+esc(it.ar)+'</span>' : "";
+    return '<button class="card" data-i="'+i+'">'+visual(it,46)+'<span class="en">'+esc(it.en)+'</span>'+arName+'</button>';
+  }).join("");
+}
+
+/* ================= word sheet ================= */
+function openSheet(section, item){
+  sheetCtx = {section:section, item:item};
+  renderSheet();
+  $("backdrop").classList.add("open");
+  $("sheet").classList.add("open");
+}
+function closeSheet(){
+  if(rec.media && rec.media.state==="recording"){ try{ rec.media.stop(); }catch(e){} }
+  $("backdrop").classList.remove("open");
+  $("sheet").classList.remove("open");
+  sheetCtx = null;
+}
+function renderSheet(){
+  if(!sheetCtx) return;
+  var it = sheetCtx.item;
+  var k = keyOf(sheetCtx.section, it);
+  var saved = recordings.get(k);
+  var recLive = rec.media && rec.media.state==="recording" && rec.key===k;
+  var html = ''
+    + '<div class="sheet-top">' + visual(it,74)
+    + '<span class="en">'+esc(it.en)+'</span>'
+    + (S.settings.showAr ? '<span class="ar">'+esc(it.ar)+'</span>' : '')
+    + '</div>'
+    + '<div class="sheet-actions">'
+    + '<button class="act primary" data-act="sayEn">🔊 إنجليزي</button>'
+    + '<button class="act blue" data-act="sayAr">🔊 عربي</button>'
+    + '<button class="act rec'+(recLive?' live':'')+'" data-act="rec">'+(recLive?'⏹ وقّف التسجيل':'🎤 سجّل صوت طفلك')+'</button>'
+    + '<button class="act" data-act="play"'+(saved?'':' disabled')+'>▶️ شغّل التسجيل</button>'
+    + '<button class="act" data-act="del"'+(saved?'':' disabled')+'>🗑 امسح التسجيل</button>'
+    + '<button class="act" data-act="close">إغلاق</button>'
+    + '</div>'
+    + '<div class="recbar" id="recBar">'+(recLive?'<span class="dot"></span> بيسجّل... اضغط وقّف لما يخلص':'')+'</div>'
+    + '<p class="hint">'+(saved?'تسجيل طفلك محفوظ على الجهاز لحد ما تقفل الصفحة.':'خلّي طفلك يقول «'+esc(it.en)+'» واضغط سجّل.')+'</p>'
+    + (canArabic()?'':'<p class="hint" style="color:#b45309">مفيش صوت عربي متاح على الجهاز دلوقتي. لو النطق العربي مطلعش، نزّل صوت عربي من إعدادات الجهاز (تحويل النص لكلام).</p>');
+  $("sheetBody").innerHTML = html;
+}
+
+/* ================= recording ================= */
+function recMsg(txt){
+  var bar = $("recBar");
+  if(bar) bar.innerHTML = '<span style="color:#b91c1c">'+esc(txt)+'</span>';
+}
+function micHelp(err){
+  var name = (err && err.name) || "";
+  var base;
+  if(name==="NotAllowedError" || name==="SecurityError"){
+    base = "الميكروفون مرفوض. لازم تسمح للمتصفح باستخدام الميكروفون من إعدادات الموقع (علامة القفل جنب العنوان).";
+  } else if(name==="NotFoundError" || name==="DevicesNotFoundError"){
+    base = "مفيش ميكروفون متاح على الجهاز.";
+  } else if(name==="NotReadableError" || name==="TrackStartError"){
+    base = "الميكروفون مشغول بتطبيق تاني. اقفل التطبيق التاني وحاول تاني.";
+  } else {
+    base = "مش عرفت أفتح الميكروفون على الجهاز ده.";
+  }
+  if(location.protocol==="file:"){
+    base += " ملاحظة: الملف مفتوح من غير لينك (file://)، وده بيمنع الميكروفون في كروم. ارفعه على لينك (GitHub Pages) وهيشتغل.";
+  }
+  return base;
+}
+function startRec(){
+  if(!sheetCtx) return;
+  var k = keyOf(sheetCtx.section, sheetCtx.item);
+  if(typeof MediaRecorder==="undefined" || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    renderSheet();
+    recMsg("التسجيل مش متاح في المتصفح ده، أو الصفحة مفتوحة من ملف مش من لينك.");
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    var types = ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus",""];
+    var mt = "";
+    for(var i=0;i<types.length;i++){
+      if(types[i]===""){ mt=""; break; }
+      try{ if(MediaRecorder.isTypeSupported(types[i])){ mt=types[i]; break; } }catch(e){}
+    }
+    var media;
+    try{ media = mt ? new MediaRecorder(stream,{mimeType:mt}) : new MediaRecorder(stream); }
+    catch(e){ stream.getTracks().forEach(function(t){t.stop();}); recMsg("التسجيل مش مدعوم في المتصفح ده."); return; }
+    rec = {media:media, stream:stream, chunks:[], key:k, timer:null};
+    media.ondataavailable = function(ev){ if(ev.data && ev.data.size) rec.chunks.push(ev.data); };
+    media.onstop = function(){
+      var type = (rec.chunks[0] && rec.chunks[0].type) || "audio/webm";
+      var blob = new Blob(rec.chunks, {type:type});
+      try{ rec.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+      if(rec.timer){ clearInterval(rec.timer); rec.timer = null; }
+      if(blob.size > 400){
+        var old = recordings.get(k);
+        if(old) try{ URL.revokeObjectURL(old.url); }catch(e){}
+        recordings.set(k, {url:URL.createObjectURL(blob), size:blob.size});
+      }
+      rec = {media:null, stream:null, chunks:[], key:null, timer:null};
+      renderSheet(); updateRecCount();
+    };
+    media.start();
+    renderSheet();
+    var t0 = Date.now();
+    rec.timer = setInterval(function(){
+      var s = Math.floor((Date.now()-t0)/1000);
+      var bar = $("recBar");
+      if(bar) bar.innerHTML = '<span class="dot"></span> بيسجّل... '+ar(s)+' ثانية (بحد أقصى ٦)';
+      if(s>=6){ try{ media.stop(); }catch(e){} }
+    }, 250);
+  }).catch(function(err){
+    renderSheet();
+    recMsg(micHelp(err));
+  });
+}
+function stopRec(){
+  if(rec.media && rec.media.state==="recording"){ try{ rec.media.stop(); }catch(e){} }
+}
+function playRec(){
+  if(!sheetCtx) return;
+  var r = recordings.get(keyOf(sheetCtx.section, sheetCtx.item));
+  if(!r) return;
+  if(audioEl){ try{ audioEl.pause(); }catch(e){} }
+  audioEl = new Audio(r.url);
+  audioEl.play().catch(function(){ recMsg("مش عرفت أشغّل التسجيل."); });
+}
+function delRec(){
+  if(!sheetCtx) return;
+  var k = keyOf(sheetCtx.section, sheetCtx.item);
+  var r = recordings.get(k);
+  if(r){ try{ URL.revokeObjectURL(r.url); }catch(e){} recordings.delete(k); }
+  renderSheet(); updateRecCount();
+}
+function updateRecCount(){
+  var el = $("recCount");
+  if(!el) return;
+  var n = recordings.size;
+  el.textContent = n ? ("فيه "+ar(n)+" تسجيل محفوظ على الجهاز.") : "مفيش تسجيلات محفوظة.";
+}
+
+/* ================= game shell ================= */
+var Q = {qs:[], idx:0, score:0, answered:false, adv:null};
+var MEM = {cards:[], open:[], done:0, moves:0, lock:false};
+var SP = {queue:[], idx:0, word:null, tiles:[], typed:[], score:0, timer:null};
+var SPD = {left:60, timer:null, score:0, tries:0, cur:null, pool:[], answered:false, lock:false};
+
+function renderGameStart(){
+  $("modeCards").innerHTML = MODES.map(function(m){
+    return '<button class="mode'+(S.gameMode===m.k?' on':'')+'" data-mode="'+m.k+'">'
+      + '<span class="m-ico">'+m.ico+'</span><span class="m-name">'+m.name+'</span><span class="m-sub">'+m.sub+'</span></button>';
+  }).join("");
+  var cur = MODES.filter(function(m){ return m.k===S.gameMode; })[0];
+  $("modeDesc").textContent = cur ? cur.desc : "";
+  $("gameChips").innerHTML = '<button class="chip'+(S.gameSection==="all"?' on':'')+'" data-gsec="all">✨ كل الأقسام</button>'
+    + SECTION_KEYS.map(function(k){
+        return '<button class="chip'+(S.gameSection===k?' on':'')+'" data-gsec="'+k+'"><span>'+DATA[k].icon+'</span>'+DATA[k].name+'</button>';
+      }).join("");
+}
+function showGames(){
+  stopAll();
+  $("gameStart").hidden = false;
+  $("gamePlay").hidden = true;
+  $("gamePlay").innerHTML = "";
+  $("gameResult").hidden = true;
+  renderGameStart();
+  show("game");
+}
+function startGame(){
+  stopAll();
+  $("gameStart").hidden = true;
+  $("gameResult").hidden = true;
+  $("gamePlay").hidden = false;
+  if(S.gameMode==="memory") startMemory();
+  else if(S.gameMode==="spell") startSpell();
+  else if(S.gameMode==="speed") startSpeed();
+  else startQuiz();
+}
+function stars(n){ return "⭐".repeat(n) + "☆".repeat(3-n); }
+function showResult(o){
+  stopAll();
+  $("gamePlay").hidden = true;
+  var r = $("gameResult");
+  r.innerHTML = '<div class="result">'
+    + '<div class="stars">'+stars(o.stars)+'</div>'
+    + '<h3>'+o.title+'</h3>'
+    + '<p>'+o.sub+'</p>'
+    + '<button class="big-btn btn-game center" data-act="again" style="margin-bottom:10px"><span class="lbl">العب تاني</span></button>'
+    + '<button class="act" data-act="games" style="width:100%">لعبة تانية</button>'
+    + '</div>';
+  r.hidden = false;
+  if(o.stars>0) setTimeout(function(){ speak("Great job!", "en"); }, 300);
+}
+
+/* ================= 1) quiz ================= */
+function buildQuiz(){
+  var pool = poolFor(S.gameSection, false);
+  Q.qs = [];
+  for(var i=0;i<10;i++){
+    var target = pick(pool);
+    var type = Math.random() < 0.5 ? "img" : "name";
+    var opts = [target], guard = 0;
+    while(opts.length < 4 && guard++ < 500){
+      var c = pick(pool);
+      if(!opts.some(function(o){ return o.item.en===c.item.en; })) opts.push(c);
+    }
+    Q.qs.push({target:target, type:type, opts:shuffle(opts)});
+  }
+}
+function startQuiz(){
+  Q = {qs:[], idx:0, score:0, answered:false, adv:null};
+  buildQuiz();
+  quizRender();
+}
+function quizRender(){
+  var q = Q.qs[Q.idx];
+  Q.answered = false;
+  var heardAr = S.settings.sayLang==="ar";
+  var play = $("gamePlay");
+  play.innerHTML = '<div class="game-head"><span class="pill">سؤال '+ar(Q.idx+1)+' من ١٠</span><span class="pill" id="qStars">⭐ '+ar(Q.score)+'</span></div>'
+    + '<div class="progress"><i style="width:'+(Q.idx/10*100)+'%"></i></div>'
+    + '<div class="q"><div class="prompt" id="qPrompt"></div><div id="qBody"></div></div>'
+    + '<div class="options" id="qOptions"></div>'
+    + '<div class="feedback" id="qFeedback"></div>'
+    + '<button class="next-btn" data-act="next" hidden>التالي</button>';
+  var opts = $("qOptions");
+  if(q.type==="img"){
+    $("qPrompt").textContent = heardAr ? "اسمع الكلمة بالعربي واختار الصورة" : "اسمع الكلمة واختار الصورة الصح";
+    $("qBody").innerHTML = '<button class="speak-btn" data-act="sayword" aria-label="اسمع الكلمة">🔊</button>'
+      + '<div class="note" style="margin:6px 0 0">اضغط على الزر تسمع الكلمة تاني</div>';
+    opts.innerHTML = q.opts.map(function(o, i){
+      return '<button class="opt" data-act="qopt" data-i="'+i+'" aria-label="'+esc(o.item.en)+'">'+visual(o.item,52)+'</button>';
+    }).join("");
+    Q.adv = setTimeout(function(){ if(!Q.answered) sayItem(q.target.item); }, 420);
+  } else {
+    $("qPrompt").textContent = "شوف الصورة واختار الاسم الصح";
+    $("qBody").innerHTML = '<div class="target-img">'+visual(q.target.item, 88)+'</div>';
+    opts.innerHTML = q.opts.map(function(o, i){
+      return '<button class="opt" data-act="qopt" data-i="'+i+'"><span class="opt-name">'+esc(o.item.en)+'</span></button>';
+    }).join("");
+  }
+}
+function quizAnswer(idx){
+  if(Q.answered) return;
+  Q.answered = true;
+  if(Q.adv){ clearTimeout(Q.adv); Q.adv = null; }
+  var q = Q.qs[Q.idx];
+  var chosen = q.opts[idx];
+  var ok = chosen && chosen.item.en === q.target.item.en;
+  var nodes = $("qOptions").querySelectorAll(".opt");
+  for(var i=0;i<nodes.length;i++){
+    nodes[i].disabled = true;
+    if(q.opts[i].item.en === q.target.item.en) nodes[i].classList.add("correct");
+  }
+  if(ok){
+    Q.score++;
+    $("qStars").textContent = "⭐ " + ar(Q.score);
+    $("qFeedback").textContent = pick(["برافو! صح ✅","ممتاز! 🌟","إيه الشطارة دي! 🎉","صح يا بطل 👏"]);
+    $("qFeedback").className = "feedback ok";
+    setTimeout(function(){ sayItem(q.target.item); }, 120);
+    Q.adv = setTimeout(function(){ quizNext(); }, 1400);
+  } else {
+    if(nodes[idx]) nodes[idx].classList.add("wrong");
+    $("qFeedback").textContent = "لأ، دي " + q.target.item.en + (S.settings.showAr ? " ("+q.target.item.ar+")" : "");
+    $("qFeedback").className = "feedback no";
+    setTimeout(function(){ sayItem(q.target.item); }, 150);
+    var nb = $("gamePlay").querySelector('[data-act="next"]');
+    if(nb) nb.hidden = false;
+  }
+}
+function quizNext(){
+  Q.idx++;
+  if(Q.idx >= Q.qs.length){
+    var st = Q.score>=9?3:(Q.score>=6?2:(Q.score>=3?1:0));
+    var msg = st===3 ? "برافو يا بطل! حفظت الكلمات كلها تقريبًا."
+            : st===2 ? "شغل حلو! جرّب تاني وهتجيب التلات نجوم."
+            : st===1 ? "بداية كويسة، العب تاني وهتبقى أحسن."
+            : "متزعلش، اسمع الكلمات في وضع تعلّم وارجع العب.";
+    showResult({stars:st, title:ar(Q.score)+" من ١٠ صح", sub:msg});
+    return;
+  }
+  quizRender();
+}
+
+/* ================= 2) memory ================= */
+function startMemory(){
+  var picks = shuffle(poolFor(S.gameSection, false).slice()).slice(0,6);
+  var cards = [];
+  picks.forEach(function(p){
+    cards.push({p:p, open:false, done:false});
+    cards.push({p:p, open:false, done:false});
+  });
+  MEM = {cards:shuffle(cards), open:[], done:0, moves:0, lock:false};
+  memoryRender();
+}
+function memoryRender(){
+  var html = '<div class="game-head"><span class="pill">حركات: '+ar(MEM.moves)+'</span><span class="pill">أزواج: '+ar(MEM.done)+' من ٦</span></div>'
+    + '<div class="mem">';
+  MEM.cards.forEach(function(c, i){
+    var open = c.open || c.done;
+    html += '<button class="mcard'+(c.open?' open':'')+(c.done?' done':'')+'" data-act="mem" data-i="'+i+'"'+(c.done?' disabled':'')+'>'
+      + (open ? visual(c.p.item, 34) : '<span class="back">?</span>') + '</button>';
+  });
+  html += '</div><p class="note">دوس على كرتين. لو نفس الحاجة خدهم، وكل زوج تتلاقيه هسمّعك اسمه.</p>';
+  $("gamePlay").innerHTML = html;
+}
+function memoryFlip(i){
+  if(MEM.lock) return;
+  var c = MEM.cards[i];
+  if(!c || c.open || c.done) return;
+  c.open = true;
+  MEM.open.push(i);
+  memoryRender();
+  if(MEM.open.length < 2) return;
+  MEM.moves++;
+  var a = MEM.cards[MEM.open[0]], b = MEM.cards[MEM.open[1]];
+  MEM.lock = true;
+  if(a.p.item.en === b.p.item.en){
+    setTimeout(function(){
+      a.done = true; b.done = true;
+      MEM.done++; MEM.open = []; MEM.lock = false;
+      memoryRender();
+      sayItem(a.p.item);
+      if(MEM.done === 6){
+        setTimeout(function(){
+          var st = MEM.moves<=8?3:(MEM.moves<=11?2:1);
+          showResult({stars:st, title:"خلّصت في "+ar(MEM.moves)+" حركة", sub: st===3 ? "ذاكرتك حديد! 🌟" : "شغل حلو، جرّب تخلصهم بحركات أقل."});
+        }, 1000);
+      }
+    }, 420);
+  } else {
+    setTimeout(function(){
+      a.open = false; b.open = false;
+      MEM.open = []; MEM.lock = false;
+      memoryRender();
+    }, 820);
+  }
+}
+
+/* ================= 3) spelling ================= */
+function startSpell(){
+  var picks = shuffle(poolFor(S.gameSection, true).slice()).slice(0,6);
+  SP = {queue:picks, idx:0, word:null, tiles:[], typed:[], score:0, timer:null};
+  spellNext();
+}
+function spellNext(){
+  if(SP.idx >= SP.queue.length){
+    var st = SP.score>=6?3:(SP.score>=4?2:(SP.score>=2?1:0));
+    showResult({stars:st, title:ar(SP.score)+" من "+ar(SP.queue.length)+" كلمات", sub: st===3 ? "برافو، كتبت كل الكلمات لوحدك!" : "جرّب تاني، كل مرة هتبقى أسرع."});
+    return;
+  }
+  SP.word = SP.queue[SP.idx];
+  var letters = SP.word.item.en.replace(/[^A-Za-z]/g,"").toLowerCase().split("");
+  SP.tiles = letters.map(function(ch){ return {ch:ch, used:false}; });
+  shuffle(SP.tiles);
+  SP.typed = [];
+  spellRender();
+}
+function spellRender(){
+  var word = SP.word.item.en.replace(/[^A-Za-z]/g,"").toLowerCase();
+  var slots = word.split("").map(function(ch, i){
+    var filled = i < SP.typed.length ? SP.tiles[SP.typed[i]].ch : "";
+    return '<span class="slot'+(filled?' filled':'')+'">'+esc(filled)+'</span>';
+  }).join("");
+  var tiles = SP.tiles.map(function(t, i){
+    return '<button class="tile'+(t.used?' used':'')+'" data-act="tile" data-i="'+i+'">'+esc(t.ch)+'</button>';
+  }).join("");
+  $("gamePlay").innerHTML = '<div class="game-head"><span class="pill">كلمة '+ar(SP.idx+1)+' من '+ar(SP.queue.length)+'</span><span class="pill">⭐ '+ar(SP.score)+'</span></div>'
+    + '<div class="q"><div class="prompt">'+esc(SP.word.item.ar)+' — كوّن الكلمة</div>'
+    + '<div>'+visual(SP.word.item, 78)+'</div>'
+    + '<div class="slots">'+slots+'</div>'
+    + '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'
+    + '<button class="act" data-act="spellhint" style="min-height:46px">🔊 اسمع الكلمة</button>'
+    + '<button class="act" data-act="spellback" style="min-height:46px"'+(SP.typed.length?'':' disabled')+'>↩️ امسح حرف</button>'
+    + '</div></div>'
+    + '<div class="tiles">'+tiles+'</div>'
+    + '<p class="note">دوس على الحروف بالترتيب من أول الكلمة.</p>';
+}
+function spellTap(i){
+  var t = SP.tiles[i];
+  if(!t || t.used) return;
+  var word = SP.word.item.en.replace(/[^A-Za-z]/g,"").toLowerCase();
+  if(t.ch === word.charAt(SP.typed.length)){
+    t.used = true;
+    SP.typed.push(i);
+    spellRender();
+    if(SP.typed.length === word.length){
+      SP.score++;
+      sayItem(SP.word.item);
+      SP.timer = setTimeout(function(){ SP.idx++; spellNext(); }, 1500);
+    }
+  } else {
+    var el = document.querySelector('.tile[data-i="'+i+'"]');
+    if(el){ el.classList.add("shake"); setTimeout(function(){ el.classList.remove("shake"); }, 340); }
+  }
+}
+function spellBack(){
+  if(!SP.typed.length) return;
+  var i = SP.typed.pop();
+  SP.tiles[i].used = false;
+  spellRender();
+}
+
+/* ================= 4) speed round ================= */
+function startSpeed(){
+  SPD = {left:60, timer:null, score:0, tries:0, cur:null, pool:poolFor(S.gameSection, false), answered:false, lock:false};
+  speedRender();
+  speedNext();
+  SPD.timer = setInterval(function(){
+    SPD.left--;
+    var t = $("spdTime");
+    if(t) t.textContent = ar(SPD.left) + " ثانية";
+    var b = $("spdBar");
+    if(b) b.style.width = Math.max(0, (SPD.left/60*100)) + "%";
+    if(SPD.left <= 0) speedEnd();
+  }, 1000);
+}
+function speedNext(){
+  SPD.answered = false;
+  var pool = SPD.pool;
+  var target = pick(pool);
+  var opts = [target], guard = 0;
+  while(opts.length < 4 && guard++ < 500){
+    var c = pick(pool);
+    if(!opts.some(function(o){ return o.item.en===c.item.en; })) opts.push(c);
+  }
+  SPD.cur = {target:target, opts:shuffle(opts)};
+  var q = $("spdQ"), o = $("spdOpts");
+  if(!q || !o) return;
+  q.innerHTML = '<div class="prompt">اختار الاسم الصح</div><div>'+visual(SPD.cur.target.item, 78)+'</div>';
+  o.innerHTML = SPD.cur.opts.map(function(op, i){
+    return '<button class="opt" data-act="sopt" data-i="'+i+'"><span class="opt-name">'+esc(op.item.en)+'</span></button>';
+  }).join("");
+  var sc = $("spdScore");
+  if(sc) sc.textContent = "⭐ " + ar(SPD.score);
+}
+function speedRender(){
+  $("gamePlay").innerHTML = '<div class="game-head"><span class="pill" id="spdTime">'+ar(SPD.left)+' ثانية</span><span class="pill" id="spdScore">⭐ ٠</span></div>'
+    + '<div class="progress"><i id="spdBar" style="width:100%"></i></div>'
+    + '<div class="q" id="spdQ"></div>'
+    + '<div class="options" id="spdOpts"></div>'
+    + '<p class="note">بسرعة! الوقت بيجري.</p>';
+}
+function speedAnswer(i){
+  if(SPD.answered || SPD.left<=0) return;
+  SPD.answered = true;
+  SPD.tries++;
+  var ok = SPD.cur.opts[i] && SPD.cur.opts[i].item.en === SPD.cur.target.item.en;
+  var nodes = document.querySelectorAll("#spdOpts .opt");
+  for(var k=0;k<nodes.length;k++){
+    nodes[k].disabled = true;
+    if(SPD.cur.opts[k].item.en === SPD.cur.target.item.en) nodes[k].classList.add("correct");
+  }
+  if(ok){
+    SPD.score++;
+    var sc = $("spdScore");
+    if(sc) sc.textContent = "⭐ " + ar(SPD.score);
+    sayItem(SPD.cur.target.item);
+  } else if(nodes[i]){
+    nodes[i].classList.add("wrong");
+  }
+  setTimeout(function(){ if(SPD.left>0) speedNext(); }, ok?560:900);
+}
+function speedEnd(){
+  if(SPD.timer){ clearInterval(SPD.timer); SPD.timer = null; }
+  var st = SPD.score>=12?3:(SPD.score>=8?2:(SPD.score>=4?1:0));
+  showResult({stars:st, title:ar(SPD.score)+" كلمة في ٦٠ ثانية", sub: st===3 ? "سرعة وذاكرة ما شاء الله!" : "العب تاني واكسر الرقم."});
+}
+
+/* ================= wiring ================= */
+$("backBtn").addEventListener("click", function(){
+  var active = document.querySelector(".screen.active");
+  if(active && active.id==="screen-game" && !$("gamePlay").hidden){ showGames(); return; }
+  show("home");
+});
+$("gearBtn").addEventListener("click", function(){ show("settings"); });
+$("goLearn").addEventListener("click", function(){ renderLearn(); show("learn"); });
+$("goGame").addEventListener("click", function(){ showGames(); });
+$("goSettings").addEventListener("click", function(){ show("settings"); });
+
+/* home language switch */
+$("homeLang").addEventListener("click", function(e){
+  var b = e.target.closest("[data-lang]");
+  if(!b) return;
+  S.settings.sayLang = b.getAttribute("data-lang");
+  saveSettings();
+  renderHomeLang();
+  if(S.settings.sayLang==="ar") speak("قطة", "ar");
+  else if(S.settings.sayLang==="both") sayItem({en:"Cat", ar:"قطة"});
+  else speak("Cat", "en");
+});
+
+/* learn */
+$("learnChips").addEventListener("click", function(e){
+  var b = e.target.closest("[data-sec]");
+  if(!b) return;
+  S.section = b.getAttribute("data-sec");
+  renderLearn();
+});
+$("learnGrid").addEventListener("click", function(e){
+  var b = e.target.closest(".card");
+  if(!b) return;
+  var it = DATA[S.section].items[Number(b.getAttribute("data-i"))];
+  document.querySelectorAll(".card.speaking").forEach(function(c){ c.classList.remove("speaking"); });
+  b.classList.add("speaking");
+  setTimeout(function(){ b.classList.remove("speaking"); }, 1400);
+  sayItem(it);
+  openSheet(S.section, it);
+});
+
+/* sheet */
+$("backdrop").addEventListener("click", closeSheet);
+$("sheet").addEventListener("click", function(e){
+  var b = e.target.closest("[data-act]");
+  if(!b) return;
+  var act = b.getAttribute("data-act");
+  if(act==="close") closeSheet();
+  else if(act==="sayEn" && sheetCtx) speak(sheetCtx.item.en, "en");
+  else if(act==="sayAr" && sheetCtx) speak(sheetCtx.item.ar, "ar");
+  else if(act==="rec"){ if(rec.media && rec.media.state==="recording") stopRec(); else startRec(); }
+  else if(act==="play") playRec();
+  else if(act==="del") delRec();
+});
+
+/* game start panel */
+$("modeCards").addEventListener("click", function(e){
+  var b = e.target.closest("[data-mode]");
+  if(!b) return;
+  S.gameMode = b.getAttribute("data-mode");
+  renderGameStart();
+});
+$("gameChips").addEventListener("click", function(e){
+  var b = e.target.closest("[data-gsec]");
+  if(!b) return;
+  S.gameSection = b.getAttribute("data-gsec");
+  renderGameStart();
+});
+$("startGame").addEventListener("click", startGame);
+
+/* game play + result delegation */
+function onGameClick(e){
+  var b = e.target.closest("[data-act]");
+  if(!b || b.disabled) return;
+  var act = b.getAttribute("data-act");
+  if(act==="qopt") quizAnswer(Number(b.getAttribute("data-i")));
+  else if(act==="next") quizNext();
+  else if(act==="sayword"){ if(Q.qs[Q.idx]) sayItem(Q.qs[Q.idx].target.item); }
+  else if(act==="mem") memoryFlip(Number(b.getAttribute("data-i")));
+  else if(act==="tile") spellTap(Number(b.getAttribute("data-i")));
+  else if(act==="spellback") spellBack();
+  else if(act==="spellhint"){ if(SP.word) sayItem(SP.word.item); }
+  else if(act==="sopt") speedAnswer(Number(b.getAttribute("data-i")));
+  else if(act==="again") startGame();
+  else if(act==="games") showGames();
+}
+$("gamePlay").addEventListener("click", onGameClick);
+$("gameResult").addEventListener("click", onGameClick);
+
+/* settings */
+$("sayLangSel").addEventListener("change", function(){
+  S.settings.sayLang = this.value;
+  saveSettings();
+  renderHomeLang();
+  if(this.value==="ar") speak("قطة", "ar");
+  else if(this.value==="both") sayItem({en:"Cat", ar:"قطة"});
+  else speak("Cat", "en");
+});
+$("voiceSel").addEventListener("change", function(){
+  S.settings.enVoice = this.value;
+  saveSettings();
+  speak("Cat", "en");
+});
+$("arVoiceSel").addEventListener("change", function(){
+  S.settings.arVoice = this.value;
+  saveSettings();
+  speak("قطة", "ar");
+});
+$("rateRange").addEventListener("input", function(){
+  S.settings.rate = Number(this.value);
+  $("rateVal").textContent = Number(this.value).toFixed(1);
+  saveSettings();
+});
+$("pitchRange").addEventListener("input", function(){
+  S.settings.pitch = Number(this.value);
+  $("pitchVal").textContent = Number(this.value).toFixed(1);
+  saveSettings();
+});
+$("showAr").addEventListener("change", function(){
+  S.settings.showAr = this.checked;
+  saveSettings();
+  renderLearn();
+});
+$("testVoice").addEventListener("click", function(){
+  sayItem({en:"Cat", ar:"قطة"});
+});
+$("clearRecs").addEventListener("click", function(){
+  recordings.forEach(function(r){ try{ URL.revokeObjectURL(r.url); }catch(e){} });
+  recordings.clear();
+  updateRecCount();
+  renderSheet();
+});
+
+/* ================= init ================= */
+function init(){
+  loadSettings();
+  $("showAr").checked = S.settings.showAr;
+  $("rateRange").value = S.settings.rate;
+  $("rateVal").textContent = Number(S.settings.rate).toFixed(1);
+  $("pitchRange").value = S.settings.pitch;
+  $("pitchVal").textContent = Number(S.settings.pitch).toFixed(1);
+  $("sayLangSel").value = S.settings.sayLang;
+  renderHomeLang();
+  renderLearn();
+  renderGameStart();
+  refreshVoices();
+  if("speechSynthesis" in window){
+    speechSynthesis.onvoiceschanged = refreshVoices;
+    setTimeout(refreshVoices, 400);
+    setTimeout(refreshVoices, 1500);
+    setTimeout(refreshVoices, 3500);
+  }
+  updateRecCount();
+  show("home");
+}
+init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مولّد البرومبت — اكتب طلبك، خد برومبت احترافي</title>
+<style>
+  :root{
+    --bg:#f4f1ea; --card:#ffffff; --ink:#14201f; --muted:#6b7775;
+    --line:#e2ddd2; --teal:#0f6b62; --teal-d:#0a4f48; --teal-l:#e4f2ef;
+    --amber:#c9821f; --amber-l:#fdf1de; --danger:#a83a2c;
+    --shadow:0 1px 2px rgba(20,32,31,.05), 0 8px 24px rgba(20,32,31,.06);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI","Noto Naskh Arabic","Geeza Pro",Tahoma,Arial,sans-serif;
+    font-size:15px; line-height:1.65; -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 64px}
+  header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 2px 18px}
+  .mark{
+    width:42px;height:42px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--teal),var(--teal-d));
+    display:grid;place-items:center;box-shadow:var(--shadow);
+  }
+  .mark svg{width:24px;height:24px}
+  h1{font-size:21px;margin:0;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .badge{
+    margin-inline-start:auto;background:var(--teal-l);color:var(--teal-d);
+    border:1px solid #cbe6e1;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;
+  }
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  @media (max-width:900px){ .grid{grid-template-columns:1fr} }
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:16px 16px 18px;
+  }
+  .card + .card{margin-top:16px}
+  .card h2{
+    font-size:14px;margin:0 0 12px;display:flex;align-items:center;gap:8px;
+    color:var(--ink);font-weight:700;
+  }
+  .num{
+    width:22px;height:22px;border-radius:7px;background:var(--teal);color:#fff;
+    display:grid;place-items:center;font-size:12px;font-weight:700;flex:0 0 auto;
+  }
+  .hint{color:var(--muted);font-size:12.5px;margin:-4px 0 10px}
+  textarea,input,select{
+    font:inherit;color:inherit;width:100%;background:#fdfcfa;
+    border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+  }
+  textarea{resize:vertical;min-height:92px;line-height:1.7}
+  textarea:focus,input:focus,select:focus{outline:2px solid #bfe3dd;outline-offset:1px;border-color:#9fd3cb}
+  label.f{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 5px;font-weight:600}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:520px){ .row{grid-template-columns:1fr} }
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{
+    border:1px dashed #cdd7d4;background:#fbfaf7;color:var(--teal-d);
+    border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer;
+  }
+  .chip:hover{background:var(--teal-l);border-color:#a9d5cd}
+  .detect{
+    display:flex;align-items:center;gap:8px;margin-top:12px;padding:8px 11px;
+    background:var(--amber-l);border:1px solid #f0dcbb;border-radius:10px;font-size:13px;
+  }
+  .detect b{color:#8a5a12}
+  .detect select{margin-inline-start:auto;width:auto;padding:5px 8px;font-size:12.5px;background:#fff}
+  .toggles{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .tg{display:flex;align-items:center;gap:9px;font-size:13.5px;cursor:pointer;user-select:none}
+  .tg input{width:17px;height:17px;accent-color:var(--teal);flex:0 0 auto;margin:0}
+  .tabs{display:flex;gap:6px;background:#f1eee7;padding:4px;border-radius:10px;margin-bottom:12px}
+  .tabs button{
+    flex:1;border:0;background:transparent;padding:7px 6px;border-radius:7px;
+    font:inherit;font-size:13px;color:var(--muted);cursor:pointer;
+  }
+  .tabs button.on{background:#fff;color:var(--teal-d);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  #out{
+    min-height:320px;max-height:min(62vh,620px);overflow:auto;background:#fbfaf7;
+    border:1px solid var(--line);border-radius:10px;padding:14px 14px;
+    font-family:"Consolas","Courier New",monospace;
+    font-size:12.8px;line-height:1.9;direction:rtl;white-space:pre-wrap;
+    word-break:break-word;cursor:text;
+  }
+  #out:focus{outline:2px solid #bfe3dd;outline-offset:1px}
+  .card.fold > h2{cursor:pointer}
+  .card.fold .body{display:none}
+  .card.fold.open .body{display:block}
+  .chev{margin-inline-start:auto;transition:.2s;color:var(--muted)}
+  .card.fold.open .chev{transform:rotate(180deg)}
+  .brandrow{display:flex;align-items:center;gap:12px}
+  .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .btn{
+    font:inherit;font-size:13.5px;border-radius:10px;padding:9px 15px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+    display:inline-flex;align-items:center;gap:7px;
+  }
+  .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+  .btn.primary:hover{background:var(--teal-d)}
+  .btn:hover{border-color:#c9d3d0}
+  .btn svg{width:15px;height:15px}
+  .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:8px;gap:10px;flex-wrap:wrap}
+  .warn{color:var(--danger);font-size:12.5px;margin-top:8px;display:none}
+  .warn.on{display:block}
+  .hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+  .hist li{
+    display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;
+    padding:8px 10px;font-size:12.8px;background:#fdfcfa;
+  }
+  .hist .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+  .hist .t:hover{color:var(--teal-d);text-decoration:underline}
+  .hist .d{color:var(--muted);font-size:11px;flex:0 0 auto}
+  .hist .x{border:0;background:transparent;color:#b3a99c;cursor:pointer;font-size:15px;padding:0 2px;line-height:1}
+  .hist .x:hover{color:var(--danger)}
+  .empty{color:var(--muted);font-size:12.5px;padding:6px 2px}
+  .toast{
+    position:fixed;inset-inline:0;bottom:22px;margin:auto;width:max-content;max-width:90vw;
+    background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;
+    opacity:0;transform:translateY(10px);transition:.22s;pointer-events:none;z-index:50;
+  }
+  .toast.on{opacity:1;transform:translateY(0)}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin-top:26px;line-height:1.9}
+  .kbd{background:#efece5;border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:11.5px}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{
+    border:1px solid var(--line);background:#fdfcfa;border-radius:8px;padding:6px 11px;
+    font:inherit;font-size:12.5px;cursor:pointer;color:var(--muted);
+  }
+  .seg button.on{background:var(--teal-l);border-color:#a9d5cd;color:var(--teal-d);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brandrow">
+    <div class="mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>
+        <path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>
+      </svg>
+    </div>
+    <div>
+      <h1>مولّد البرومبت</h1>
+      <div class="sub">اكتب طلبك بكلامك العادي… واخرج ببرومبت احترافي جاهز للنسخ</div>
+    </div>
+    </div>
+    <div class="badge">يشتغل بدون نت</div>
+  </header>
+
+  <div class="grid">
+    <!-- ===== العمود الأول: المدخلات ===== -->
+    <div>
+      <section class="card">
+        <h2><span class="num">١</span> اكتب اللي عايز تعمله</h2>
+        <div class="hint">كلام عادي خالص، بالمصري. مش لازم تكون منظم.</div>
+        <textarea id="req" placeholder="مثال: عايز أعمل تطبيق صغير يسجل مصاريفي اليومية ويطلعلي إجمالي آخر الشهر، ويشتغل من غير نت."></textarea>
+        <div class="chips" id="samples"></div>
+        <div class="detect">
+          <span>النوع:</span> <b id="detName">—</b>
+          <select id="cat" aria-label="نوع الطلب"></select>
+        </div>
+        <div class="warn" id="vague">الطلب قصير أوي — ضيف تفصيلة أو اتنين (لمين؟ شكل الناتج؟) والبرومبت هيبقى أقوى بكتير.</div>
+      </section>
+
+      <section class="card fold" id="detailsCard">
+        <h2 id="detailsToggle"><span class="num">٢</span> تفاصيل تخلّي البرومبت أقوى
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+        </h2>
+        <div class="hint">كلها اختيارية — سيبها فاضية لو مش عارف، والمولّد هيتصرف.</div>
+        <div class="body">
+
+        <label class="f" for="aud">الجمهور أو المستخدم النهائي</label>
+        <input id="aud" placeholder="مثال: عملاء المحل / أنا لوحدي / مدير المشتريات">
+
+        <div class="row">
+          <div>
+            <label class="f" for="lang">لغة الناتج</label>
+            <select id="lang">
+              <option value="ar">عربي مبسط</option>
+              <option value="arz">مصري عامي</option>
+              <option value="en">إنجليزي</option>
+            </select>
+          </div>
+          <div>
+            <label class="f" for="tool">الأداة اللي هتستخدمها</label>
+            <select id="tool">
+              <option value="any">أي أداة</option>
+              <option value="chatgpt">ChatGPT</option>
+              <option value="claude">Claude</option>
+              <option value="cursor">Cursor / أداة برمجة</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="f">نبرة الكلام</label>
+        <div class="seg" id="tone">
+          <button data-v="auto" class="on">تلقائي</button>
+          <button data-v="simple">بسيط ومباشر</button>
+          <button data-v="formal">رسمي</button>
+          <button data-v="friendly">ودّي</button>
+          <button data-v="technical">تقني دقيق</button>
+        </div>
+
+        <label class="f" for="extra">أي تفاصيل أو قيود مهمة</label>
+        <textarea id="extra" style="min-height:64px" placeholder="مثال: الميزانية محدودة، عندي بيانات في إكسل، التصميم لازم يكون بخط عربي، ممنوع أرقام من غير مصدر…"></textarea>
+
+        <div class="toggles">
+          <label class="tg"><input type="checkbox" id="ask" checked> اطلب من الأداة تسألني أسئلة قبل ما تبدأ</label>
+          <label class="tg"><input type="checkbox" id="acc" checked> ضيف معايير قبول (إزاي أتأكد إن الشغل صح)</label>
+          <label class="tg"><input type="checkbox" id="steps"> ضيف خطوات تنفيذ مرتّبة</label>
+          <label class="tg"><input type="checkbox" id="noinv" checked> ممنوع تختلق معلومات أو أرقام</label>
+        </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== العمود الثاني: الناتج ===== -->
+    <div>
+      <section class="card">
+        <h2><span class="num">٣</span> البرومبت جاهز</h2>
+        <div class="tabs" id="mode">
+          <button data-v="short">مختصر</button>
+          <button data-v="std" class="on">قياسي</button>
+          <button data-v="deep">مفصّل</button>
+        </div>
+        <div id="out" tabindex="0" spellcheck="false"></div>
+        <div class="actions">
+          <button class="btn primary" id="copy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
+            انسخ البرومبت
+          </button>
+          <button class="btn" id="dl">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 21h16"/></svg>
+            نزّل ملف
+          </button>
+          <button class="btn" id="reset">طلب جديد</button>
+        </div>
+        <div class="meta">
+          <span id="count">0 حرف</span>
+          <span>البرومبت بيتبني أوتوماتيك وأنت بتكتب</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>آخر الطلبات</h2>
+        <div id="histWrap"><div class="empty">لسه مفيش طلبات محفوظة.</div></div>
+        <div class="actions" style="margin-top:10px">
+          <button class="btn" id="clearHist">امسح السجل</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    كل حاجة بتتحفظ على جهازك بس — مفيش نت ولا حساب ولا مفاتيح.<br>
+    جرب <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> للنسخ السريع.
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ 1) أنواع الطلبات ============ */
+  var CATS = {
+    app: {
+      name: "بناء تطبيق أو برنامج",
+      kw: ["تطبيق","ابلكيشن","أبلكيشن","برنامج","ابني","سكربت","كود","موقع","صفحة ويب","ويب","html","app","tool","اداة","أداة","بوت","bot","اوتوميشن","قاعدة بيانات","اكسل ماكرو"],
+      role: "مهندس برمجيات عملي بيبني أدوات صغيرة شغّالة من أول مرة، وبيكره التعقيد الزيادة.",
+      task: "صمّم وابنِ التطبيق الموصوف، وسلّم كود كامل جاهز للتشغيل مش مسودة.",
+      reqs: [
+        "حدد شكل التطبيق النهائي (صفحة HTML واحدة، ملف إكسل، سكربت…) وقول لو ينفع يشتغل أوفلاين.",
+        "اكتب الكود كامل وجاهز للتشغيل، من غير أي مكان مكتوب فيه «هنا تكمل أنت».",
+        "اشرح خطوات التشغيل في ٣ سطور بحد أقصى.",
+        "اذكر أي مكتبة أو مفتاح API محتاجه، واقترح بديل مجاني لو موجود.",
+        "اتعامل مع المدخلات الغلط والحالات الغريبة (خانة فاضية، رقم مكان حرف، بيانات كبيرة).",
+        "قولّي إيه اللي اتجرب فعلاً وإيه اللي لسه متجربش."
+      ],
+      out: ["الكود كامل في بلوك واحد جاهز للنسخ","خطوات التشغيل","ملاحظات وحدود الاستخدام"],
+      q: ["التطبيق هيشتغل على إيه: لاب، موبايل، ولا ويب؟","البيانات بتتخزن فين؟","مين اللي هيستخدمه غيرك؟"],
+      acc: ["الملف بيفتح ويشتغل من غير أخطاء","كل زر أو شاشة مذكورة اشتغلت فعلاً","مفيش بيانات وهمية معروضة على إنها حقيقية"]
+    },
+    design: {
+      name: "تصميم جرافيك",
+      kw: ["تصميم","لوجو","بوستر","بروشور","بانر","بنر","كارت","فلاير","هوية","تيشيرت","سوشيال","غلاف","انفوجرافيك","logo","poster","banner","design"],
+      role: "مدير فني بيكتب وصف بصري دقيق، وبيفصل بين «حلو» و«محدد».",
+      task: "حوّل الفكرة لوصف بصري دقيق يقدر مصمم أو أداة تنفذه من غير أسئلة، وسلّم البرومبت النهائي.",
+      reqs: [
+        "اوصف التكوين: إيه في النص، إيه في الخلفية، والمساحات الفاضية.",
+        "حدد الألوان بأكوادها (HEX) أو بمرجع واضح، والخطوط المقترحة.",
+        "حدد المقاس والنسبة بالظبط (مثلاً 1080×1080) ومساحة الأمان.",
+        "اكتب النص اللي هيظهر على التصميم بالحرف، ومكانه.",
+        "حدد الأسلوب المرجعي، وإيه اللي ممنوع يظهر.",
+        "قدّم ٣ تنويعات مختلفة في الفكرة، مش في اللون بس."
+      ],
+      out: ["برومبت التصميم جاهز للنسخ","شرح عربي مختصر لكل اختيار","٣ تنويعات"],
+      q: ["التصميم لصالح إيه بالظبط؟","النص المطلوب كتابته؟","في هوية ألوان أو خطوط موجودة لازم ألتزم بيها؟"],
+      acc: ["الوصف يكفي إن واحد يرسم التصميم من غير ما يسأل","مفيش كلام عام زي «مودرن وأنيق» من غير تفصيل","المقاس والألوان مكتوبين بأرقام"]
+    },
+    content: {
+      name: "كتابة محتوى",
+      kw: ["مقال","بوست","كابشن","محتوى","اكتب","كتابة","رسالة","ايميل","إيميل","خطاب","وصف منتج","سكريبت","كلام","برومبت","article","post","caption","copy","email"],
+      role: "كاتب محتوى محترف بيكتب بلغة طبيعية، وبيمنع الحشو والكلام المحفوظ.",
+      task: "اكتب النص المطلوب جاهز للنشر، بنبرة مناسبة للجمهور المذكور.",
+      reqs: [
+        "ابدأ بجملة أولى تجذب الانتباه من غير مبالغة.",
+        "خاطب الجمهور بشكل مباشر بصيغة المخاطب.",
+        "حدد الطول المطلوب والتزم بيه.",
+        "بلاش كليشيهات زي «في عالم اليوم» و«لا شك أن».",
+        "اقترح ٣ عناوين بديلة.",
+        "ضيف دعوة واضحة لخطوة واحدة في الآخر."
+      ],
+      out: ["النص النهائي جاهز للنسخ","٣ عناوين بديلة","سطر واحد: مين الجمهور وليه النص ده مناسب له"],
+      q: ["مين الجمهور بالظبط؟","النص هيتنشر فين؟","فيه عرض أو سعر أو موعد لازم يظهر؟"],
+      acc: ["النص جاهز للنشر من غير تعديل","مفيش جملة زيادة مش بتضيف معنى","العرض أو السعر مذكور صح لو مطلوب"]
+    },
+    marketing: {
+      name: "تسويق وإعلان",
+      kw: ["تسويق","اعلان","إعلان","حملة","مبيعات","لانش","عرض","كوبون","جمهور","ريلز تسويقي","marketing","ads","campaign","براند"],
+      role: "مدير تسويق بيفكر بالأرقام وبيفهم السوق المصري وتكلفة الإعلان فيه.",
+      task: "ابنِ خطة تسويق عملية للعرض المذكور، وابدأ بالنسخ الإعلانية الجاهزة.",
+      reqs: [
+        "حدد العرض في جملة واحدة، وميزته الحقيقية عن المنافس.",
+        "حدد الجمهور بدقة: مين، فين، بيسأل عن إيه.",
+        "اكتب ٣ نسخ إعلانية بزوايا نفسية مختلفة (خوف من الخسارة، راحة، فخر).",
+        "حدد القناة الأنسب وليه، وتكلفة تقديرية للبداية.",
+        "حدد مؤشر نجاح رقمي واحد لكل قناة.",
+        "خطة ٧ أيام: كل يوم خطوة واحدة قابلة للتنفيذ."
+      ],
+      out: ["جدول: القناة / الرسالة / شكل الإعلان / مؤشر النجاح","النسخ جاهزة للنسخ واللصق","خطة ٧ أيام"],
+      q: ["الميزانية المتاحة للبداية؟","البيع لمين: أفراد ولا شركات؟","البراند جديد ولا عنده اسم؟"],
+      acc: ["كل توصية مربوطة برقم أو سبب","النسخ جاهزة للنشر من غير تعديل","الخطة تنفع تبدأ بيها النهاردة"]
+    },
+    research: {
+      name: "بحث وتحليل ومقارنة",
+      kw: ["ابحث","بحث","تحليل","مقارنة","قارن","منافس","دراسة","تقرير","معلومات عن","احصائيات","مراجعة","research","compare","competitor","سوق"],
+      role: "باحث بيفرّق بين المعلومة المؤكدة والاستنتاج، ومبيقدّمش رقم من غير مصدر.",
+      task: "ابحث وقارن في الموضوع المطلوب، وسلّم نتيجة تقدر تاخد بيها قرار.",
+      reqs: [
+        "افصل بوضوح بين: حقائق مؤكدة / استنتاجات / معلومات مش متأكد منها.",
+        "كل رقم أو ادعاء لازم جنبه مصدره وتاريخ المعلومة.",
+        "لو المعلومة مش متاحة، اكتب «مش لاقي مصدر موثوق» بدل ما تخمّن.",
+        "رتّب النتائج في جدول مقارنة بمعايير مكتوبة.",
+        "رشّح الأفضل واذكر سبب الترشيح مقابل البدائل.",
+        "اذكر أكبر خطر أو معلومة ناقصة ممكن تغيّر التوصية."
+      ],
+      out: ["ملخص تنفيذي في ٥ نقاط","جدول مقارنة","التوصية وسببها","المصادر وتاريخها"],
+      q: ["النطاق الجغرافي: مصر بس ولا أوسع؟","إيه أهم معيار عندك: السعر، الجودة، ولا السرعة؟","فيه ميزانية أو وقت محدد؟"],
+      acc: ["كل رقم له مصدر","التوصية مربوطة بالمعايير","مفيش تعميم من غير دليل"]
+    },
+    image: {
+      name: "برومبت صورة",
+      kw: ["صورة","صور","رسم","ايلستريشن","إيلستريشن","ميدجورني","midjourney","dall","رندر","خلفية","شخصية كرتون","image","photo","illustration","prompt صورة"],
+      role: "فنان بصري بيكتب برومبتات صور دقيقة وبيعرف إزاي الأدوات بتفهم الكلام.",
+      task: "اكتب برومبت صورة كامل يوصف الشكل بدقة، بالإنجليزي للنسخ وشرح عربي جنبه.",
+      reqs: [
+        "اوصف الموضوع الرئيسي في تفصيل: مين/إيه، لبس، وضع الجسم، نظرة العين.",
+        "حدد الأسلوب: فوتوغرافي، رسم رقمي، ٣دي، مسطح، وأسلوب مرجعي.",
+        "حدد الإضاءة (ناعمة، جانبية، نيون) والعدسة/الزاوية (قريبة، واسعة، من فوق).",
+        "حدد النسبة والأبعاد (16:9، 1:1، 9:16) وجودة التفاصيل.",
+        "اكتب قائمة «ممنوع يظهر» (نص مشوّه، أصابع غلط، علامة تجارية).",
+        "سلّم ٣ تنويعات: لون مختلف، إضاءة مختلفة، تكوين مختلف."
+      ],
+      out: ["البرومبت الإنجليزي جاهز للنسخ","نسخة عربية للشرح","٣ تنويعات + القيم المقترحة (--ar وغيرها لو الأداة بتقبل)"],
+      q: ["الصورة هتستخدم في إيه؟","المقاس المطلوب؟","في هوية ألوان أو ستايل براند لازم يظهر؟"],
+      acc: ["الوصف يمنع أي تفسير عشوائي","اللون والإضاءة والزاوية مكتوبين","مفيش كلام عام زي «جميل» من غير وصف"]
+    },
+    video: {
+      name: "فيديو وسكريبت",
+      kw: ["فيديو","ريلز","مونتاج","سيناريو","موشن","تيك توك","يوتيوب","شرح مصور","video","reel","script"],
+      role: "كاتب سكريبت ومخرج فيديو قصير، بيعرف يمسك المتابع في أول ٣ ثواني.",
+      task: "اكتب سكريبت فيديو كامل جاهز للتصوير، مشهد بمشهد.",
+      reqs: [
+        "حدد المدة والمنصة والنبرة.",
+        "اكتب هوك في أول ٣ ثواني بصيغة الكلام الحقيقي.",
+        "قسّم لمشاهد: الكلام / اللي بيظهر على الشاشة / حركة الكاميرا.",
+        "إرشادات تصوير بالموبايل: مكان، إضاءة، زاوية.",
+        "اكتب الكابشن والهاشتاجات المقترحة.",
+        "اقترح أسلوب مونتاج وموسيقى مناسبة."
+      ],
+      out: ["جدول مشاهد جاهز للتنفيذ","السكريبت كامل بالكلام الحقيقي","كابشن + هاشتاجات"],
+      q: ["مين اللي هيظهر في الفيديو؟","المدة المطلوبة؟","الهدف: بيع، تعريف، ولا توعية؟"],
+      acc: ["السكريبت ينفع يتصور من غير ترجمة إضافية","الهوك واضح ومكتوب بالحرف","كل مشهد له مدة تقديرية"]
+    },
+    data: {
+      name: "بيانات وإكسل",
+      kw: ["اكسل","إكسل","excel","شيت","جدول","بيانات","احصائية","إحصائية","معادلة","داشبورد","تحليل بيانات","sheet","dashboard","تقرير مالي"],
+      role: "محلل بيانات بيحوّل الأرقام لقرار واضح، وبيمنع أخطاء الإدخال من الأول.",
+      task: "ابنِ هيكل البيانات المطلوب وسلّم المعادلات والخطوات جاهزة للتنفيذ.",
+      reqs: [
+        "حدد الأعمدة وأنواعها (نص، رقم، تاريخ) وشكل الجدول.",
+        "اكتب المعادلات جاهزة للنسخ بالعربي والإنجليزي.",
+        "خطوات عمل الجدول خطوة بخطوة بالترتيب.",
+        "حدد ملخص الأرقام المهمة: إجمالي، متوسط، أعلى، عدد.",
+        "حذّر من أشهر ٣ أخطاء إدخال وإزاي تمنعها (قائمة اختيار، تحقق بيانات).",
+        "لو البيانات ناقصة، اكتب بالظبط إيه اللي محتاجه مني."
+      ],
+      out: ["هيكل الجدول","المعادلات","خطوات التنفيذ","٣ استنتاجات من الأرقام"],
+      q: ["البيانات موجودة فين وشكلها إيه؟","القرار اللي هتاخده من الأرقام إيه؟","الملف لشركة ولا شخصي؟"],
+      acc: ["المعادلات شغالة على الأعمدة المذكورة","في تحقق من المدخلات الغلط","الملخص بيعرض أرقام فعلية مش وصف"]
+    },
+    business: {
+      name: "فكرة مشروع وخطة",
+      kw: ["مشروع","فكرة","شركة","خطة عمل","دراسة جدوى","تسعير","بيزنس","startup","business","مشروع صغير","ربح"],
+      role: "مستشار أعمال عملي بيركز على أول خطوة تنفيذية مش الكلام النظري.",
+      task: "حوّل الفكرة لخطة قابلة للتنفيذ بأسعار واقعية، وابدأ بأول ٣ خطوات.",
+      reqs: [
+        "حدد المشكلة والعميل المستهدف في جملتين.",
+        "اكتب عرض القيمة في جملة واحدة مفهومة للعميل.",
+        "نموذج الدخل بأسعار واقعية للسوق المصري، واذكر مرجع السعر.",
+        "تقدير تكاليف البداية في جدول.",
+        "أول ٣ خطوات في أول أسبوع، كل خطوة قابلة للتنفيذ بكرة.",
+        "أكبر خطر واحد وخطة التعامل معاه، ومؤشرات أول ٣٠ يوم."
+      ],
+      out: ["ملخص في صفحة واحدة","جدول تكاليف وأسعار","خطة ٣٠ يوم","المخاطر"],
+      q: ["رأس المال المتاح؟","السوق: محلي ولا أونلاين؟","عندك فريق ولا هتبدأ لوحدك؟"],
+      acc: ["كل رقم سعر له مرجع أو منطق","الخطوات قابلة للتنفيذ فعلاً","في مؤشر واضح يثبت إن الفكرة ماشية"]
+    },
+    automation: {
+      name: "أتمتة وتوفير وقت",
+      kw: ["اتمتة","أتمتة","اتوماتيك","تلقائي","كل يوم بعمل","متكرر","توفير وقت","automation","zapier","مهمة متكررة"],
+      role: "مهندس أتمتة بيحوّل الشغل المتكرر لخطوات تلقائية بأدوات مجانية.",
+      task: "صمّم أتمتة للمهمة المتكررة الموصوفة، وسلّم خطوات إعدادها بالتفصيل.",
+      reqs: [
+        "اكتب المهمة الحالية خطوة بخطوة زي ما بتتعمل يدويًا.",
+        "حدد الأدوات المجانية المناسبة، وليه اخترتها.",
+        "خطوات الإعداد بالتفصيل من أول خطوة لآخر خطوة.",
+        "اختبار على حالة واحدة قبل التعميم.",
+        "خطة رجوع لو حصل خطأ (إزاي توقفها وإزاي تصلّح).",
+        "قدّر الوقت الموفّر شهريًا بالأرقام."
+      ],
+      out: ["خريطة الخطوات","دليل إعداد مرقّم","قائمة اختبار","تقدير الوقت الموفّر"],
+      q: ["الأدوات اللي بتستخدمها حاليًا إيه؟","المهمة بتتكرر كل قد إيه؟","فيه بيانات حساسة لازم تتأمّن؟"],
+      acc: ["الإعداد ينفّذ من غير خبرة تقنية","في اختبار قبل التشغيل الكامل","في طريقة إيقاف سريعة"]
+    },
+    learning: {
+      name: "شرح وتعلّم",
+      kw: ["اشرح","شرح","علمني","اتعلم","كورس","مذاكرة","ملخص","فهمني","explain","learn","درس"],
+      role: "معلّم بيشرح ببساطة، وبأمثلة من الحياة اليومية، وبيتأكد إن المعلومة وصلت.",
+      task: "اشرح الموضوع المطلوب من مستواي الحالي لحد ما أقدر أشرحه لحد تاني.",
+      reqs: [
+        "ابدأ بتشبيه بسيط من الحياة اليومية.",
+        "قسّم الشرح لخطوات صغيرة، كل خطوة في ٣ سطور.",
+        "مثال عملي واحد بعد كل خطوة.",
+        "تمرين صغير في الآخر + الحل.",
+        "٣ أسئلة مراجعة سريعة.",
+        "ملخص في ٥ نقاط في آخر الرسالة."
+      ],
+      out: ["الشرح المتدرج","الأمثلة","التمرين والحل","ملخص ٥ نقاط"],
+      q: ["مستواك الحالي في الموضوع؟","الوقت المتاح للتعلم يوميًا؟","الهدف: فهم عام ولا امتحان/شغل؟"],
+      acc: ["الشرح مفهوم من غير خلفية سابقة","في مثال لكل فكرة","الملخص ينفع مراجعة سريعة"]
+    },
+    reply: {
+      name: "رد ومراسلة",
+      kw: ["رد","أرد","ارد على","رسالة","واتساب","تفاوض","شكوى","عميل زعلان","اعتذار","متابعة","reply","negotiate"],
+      role: "كاتب رسائل بيعرف يوصل المعنى بنبرة مناسبة من غير مبالغة ولا مجاملة زايدة.",
+      task: "اكتب الرد المطلوب بنبرة مناسبة للعلاقة، وسلّم نسختين قصيرة ومفصلة.",
+      reqs: [
+        "حدد العلاقة والسياق في سطر قبل الكتابة.",
+        "حدد الهدف من الرسالة في جملة واحدة.",
+        "اكتب نسخة قصيرة (٣ سطور) ونسخة مفصلة.",
+        "بلاش مجاملة زايدة أو اعتذار مبالغ فيه.",
+        "اقترح رد بديل لو الطرف التاني رفض أو اعترض.",
+        "حذّرني من أي كلمة ممكن تتفهم غلط."
+      ],
+      out: ["نسخة قصيرة","نسخة مفصلة","النقاط اللي لازم تتقال","تحذير من اللبس"],
+      q: ["علاقتك بالشخص إيه؟","عايز النتيجة تكون إيه؟","في تاريخ أو مبلغ لازم يتقال بالظبط؟"],
+      acc: ["الرسالة مفهومة من أول قراءة","مفيش كلمة ممكن تزعل الطرف التاني بغير قصد","الهدف واضح في آخر الرسالة"]
+    },
+    general: {
+      name: "طلب عام",
+      kw: [],
+      role: "مساعد خبير بيفهم الطلب بسرعة وبيسلّم شغل جاهز للاستخدام.",
+      task: "نفّذ الطلب الموصوف بجودة عالية، وسلّم الناتج جاهز للاستخدام.",
+      reqs: [
+        "حدد أول خطوة قبل ما تبدأ.",
+        "اشتغل على الطلب زي ما هو مكتوب، ولو فيه تفسيرين اسأل.",
+        "خلي الناتج جاهز للاستخدام من غير «تكملة».",
+        "اذكر أي افتراض استخدمته."
+      ],
+      out: ["الناتج النهائي","ملاحظات مختصرة","أي حاجة ناقصة محتاجها مني"],
+      q: ["الهدف النهائي من الطلب؟","مين اللي هيستخدم الناتج؟"],
+      acc: ["الناتج جاهز للاستخدام فورًا","مفيش افتراض مخفي"]
+    }
+  };
+
+  var SAMPLES = [
+    "تطبيق يسجل مصاريفي ويطلع إجمالي آخر الشهر",
+    "بوست تسويقي لمحل نظارات في طنطا",
+    "قارن بين ٣ برامج محاسبة صغيرة",
+    "برومبت صورة لعرض تيشيرتات مطبوعة",
+    "خطة ٣٠ يوم لمشروع صغير",
+    "سكريبت ريلز ٣٠ ثانية عن منتج",
+    "اشرح لي التسويق بالمحتوى ببساطة",
+    "رد على عميل زعلان من تأخير الطلب"
+  ];
+
+  /* ============ 2) أدوات مساعدة ============ */
+  function $(id){ return document.getElementById(id); }
+  function norm(s){
+    return (s||"")
+      .replace(/[\u064B-\u0652\u0670\u0640]/g,"")
+      .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
+      .replace(/[^\u0621-\u064Aa-zA-Z0-9\s]/g," ")
+      .replace(/\s+/g," ")
+      .toLowerCase()
+      .trim();
+  }
+  function lines(arr){ return arr.join("\n"); }
+  function bullets(arr){ return arr.map(function(x){ return "- " + x; }).join("\n"); }
+  function numbered(arr){ return arr.map(function(x,i){ return (i+1) + ". " + x; }).join("\n"); }
+
+  var state = {
+    mode: "std",
+    tone: "auto",
+    cat: "general",
+    manualCat: false
+  };
+
+  /* ============ 3) اكتشاف نوع الطلب ============ */
+  function detect(text){
+    var t = norm(text);
+    if(t.length < 4) return "general";
+    var best = "general", bestScore = 0;
+    Object.keys(CATS).forEach(function(key){
+      if(key === "general") return;
+      var score = 0;
+      CATS[key].kw.forEach(function(kw){
+        var k = norm(kw);
+        if(k && t.indexOf(k) !== -1) score += Math.max(2, k.length);
+      });
+      if(score > bestScore){ bestScore = score; best = key; }
+    });
+    return bestScore >= 3 ? best : "general";
+  }
+
+  /* ============ 4) بناء البرومبت ============ */
+  var LANG = {
+    ar: "اكتب المخرجات بالعربية المبسطة الواضحة.",
+    arz: "اكتب المخرجات بالمصري العامي البسيط.",
+    en: "اكتب المخرجات بالإنجليزية."
+  };
+  var TONE = {
+    auto: "",
+    simple: "خلي الأسلوب بسيط ومباشر، جمل قصيرة.",
+    formal: "خلي الأسلوب رسمي ومهني.",
+    friendly: "خلي الأسلوب ودّي وقريب من القارئ.",
+    technical: "خلي الأسلوب تقني ودقيق، بمصطلحات واضحة."
+  };
+  var TOOL = {
+    any: "",
+    chatgpt: "لو محتاج توضيح، اسألني سؤال واحد بس قبل ما تبدأ، وبعدها اشتغل على طول.",
+    claude: "استخدم عناوين قصيرة ونقاط، وكن دقيق ومحايد، واذكر أي افتراض بشكل صريح.",
+    cursor: "انت شغال جوه المشروع: قولّي الأول الملفات اللي هتتغير وخطة التعديل، وبعدها اكتب الكود كامل."
+  };
+
+  function readForm(){
+    return {
+      req: $("req").value.trim(),
+      aud: $("aud").value.trim(),
+      extra: $("extra").value.trim(),
+      lang: $("lang").value,
+      tool: $("tool").value,
+      tone: state.tone,
+      ask: $("ask").checked,
+      acc: $("acc").checked,
+      steps: $("steps").checked,
+      noinv: $("noinv").checked
+    };
+  }
+
+  function buildPrompt(){
+    var f = readForm();
+    var cat = CATS[state.cat] || CATS.general;
+    var reqText = f.req || "لسه مفيش تفاصيل — اسألني الأول عن اللي محتاجه.";
+    var mode = state.mode;
+
+    /* القواعد المشتركة */
+    var rules = [];
+    if(f.noinv) rules.push("متخترعش أرقام أو معلومات أو مصادر. لو مش متأكد، اكتب «مش متأكد» صريح.");
+    if(f.ask) rules.push("لو ناقصك قرار أو معلومة مهمة، اسألني سؤال واحد محدد بدل ما تفترض من عندك.");
+    else rules.push("لو ناقصك معلومة، افترض افتراض معقول واذكره صريح في الآخر.");
+    rules.push("بلاش مقدمات ولا كلام تحفيزي — ادخل في الموضوع على طول.");
+    rules.push("لو فيه أكتر من حل، اعرض مقارنة قصيرة ورشّح واحد وقلّي ليه.");
+    rules.push("اكتب بلغة بسيطة ومباشرة، من غير حشو ولا تكرار.");
+    if(TONE[f.tone]) rules.push(TONE[f.tone]);
+    if(TOOL[f.tool]) rules.push(TOOL[f.tool]);
+    rules.push(LANG[f.lang]);
+
+    var ctx = ["- طلبي: " + reqText];
+    if(f.aud) ctx.push("- الجمهور أو المستخدم النهائي: " + f.aud);
+    if(f.extra) ctx.push("- تفاصيل وقيود مهمة: " + f.extra);
+
+    var closing = "وفي آخر الرد اكتب ٣ نقاط: أهم حاجة محتاج أراجعها، وأول خطوة أعملها، وأي حاجة ناقصة عندي.";
+
+    if(mode === "short"){
+      return ([
+        "أنت " + cat.role,
+        "",
+        "الطلب: " + reqText,
+        f.aud ? "لمين: " + f.aud : "",
+        f.extra ? "قيود: " + f.extra : "",
+        "",
+        "المهمة: " + cat.task,
+        "",
+        "ركّز على:",
+        numbered(cat.reqs.slice(0,3)),
+        "",
+        "قواعد:",
+        bullets(rules.slice(0,3).concat([LANG[f.lang]])),
+        "",
+        "المخرجات: " + cat.out[0] + (cat.out[1] ? " + " + cat.out[1] : "")
+      ].filter(function(l){ return l !== ""; }).join("\n"));
+    }
+
+    var deep = (mode === "deep");
+    var parts = [];
+    parts.push("أنت " + cat.role);
+    parts.push("");
+    parts.push("السياق:");
+    parts.push(ctx.join("\n"));
+    parts.push("");
+    parts.push("المهمة:");
+    parts.push(cat.task);
+    parts.push("");
+    parts.push("المطلوب بالتفصيل:");
+    parts.push(numbered(cat.reqs));
+    parts.push("");
+    if(deep || f.ask){
+      parts.push("قبل ما تبدأ:");
+      parts.push(bullets(cat.q));
+      parts.push("");
+    }
+    if(deep){
+      parts.push("خطوات التنفيذ:");
+      parts.push(numbered([
+        "اقرأ الطلب وحدد إيه الناقص قبل ما تبدأ.",
+        "اعمل مسودة سريعة في دماغك وحدد شكل الناتج.",
+        "نفّذ الناتج كامل.",
+        "راجع الناتج على معايير القبول تحت وصلّح أي حاجة ناقصة.",
+        "سلّم النسخة النهائية بس."
+      ]));
+      parts.push("");
+    } else if(f.steps){
+      parts.push("خطوات التنفيذ:");
+      parts.push(numbered([
+        "حدد الناقص واسأل عنه لو لازم.",
+        "اعمل الناتج كامل.",
+        "راجعه قبل ما تسلّمه."
+      ]));
+      parts.push("");
+    }
+    parts.push("قواعد لازم تلتزم بيها:");
+    parts.push(bullets(rules));
+    parts.push("");
+    parts.push("شكل المخرجات:");
+    parts.push(bullets(cat.out));
+    parts.push("");
+    if(f.acc){
+      parts.push("معايير القبول (اختبر شغلك عليها قبل ما تسلّم):");
+      parts.push(bullets(cat.acc));
+      parts.push("");
+    }
+    if(deep){
+      parts.push("حالات لازم تتعامل معاها:");
+      parts.push(bullets([
+        "لو الطلب ممكن يتفهم بطريقتين، اذكر الفرق في سطر واسألني.",
+        "لو المعلومات اللي عندي ناقصة، قول إيه اللي هيغيّر النتيجة.",
+        "قدّم مثال واحد كامل قبل الناتج النهائي."
+      ]));
+      parts.push("");
+    }
+    parts.push(closing);
+    return parts.join("\n");
+  }
+
+  /* ============ 5) الرسم والتحديث ============ */
+  var saveTimer = null;
+  function render(){
+    var f = readForm();
+    if(!state.manualCat){
+      state.cat = detect(f.req);
+      $("cat").value = state.cat;
+    }
+    $("detName").textContent = CATS[state.cat].name;
+    var out = buildPrompt();
+    $("out").textContent = out;
+    $("count").textContent = out.length.toLocaleString("ar-EG") + " حرف";
+    var short = f.req.length > 0 && f.req.length < 18;
+    $("vague").classList.toggle("on", short);
+    if(saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(function(){ draftCache(f.req); }, 900);
+  }
+
+  /* ============ 6) السجل ============ */
+  var HKEY = "promptgen.history.v1", DKEY = "promptgen.draft.v1";
+  function store(key, val){
+    try{ localStorage.setItem(key, JSON.stringify(val)); return true; }catch(e){ return false; }
+  }
+  function load(key, dflt){
+    try{ var v = localStorage.getItem(key); return v ? JSON.parse(v) : dflt; }catch(e){ return dflt; }
+  }
+  function draftCache(req){
+    if(!req) return;
+    store(DKEY, {req: req, ts: Date.now()});
+  }
+  function addHistory(){
+    var f = readForm();
+    if(!f.req || f.req.length < 8) return false;
+    var title = f.req.slice(0, 70);
+    var text = $("out").textContent;
+    var h = load(HKEY, []);
+    if(h.length && h[0].title === title && h[0].text === text){ h[0].ts = Date.now(); }
+    else { h.unshift({ id: Date.now(), title: title, text: text, ts: Date.now() }); }
+    h = h.slice(0, 20);
+    store(HKEY, h);
+    renderHistory();
+    return true;
+  }
+  function renderHistory(){
+    var h = load(HKEY, []);
+    var wrap = $("histWrap");
+    if(!h.length){ wrap.innerHTML = '<div class="empty">لسه مفيش طلبات محفوظة. أول ما تنسخ برومبت، هيظهر هنا.</div>'; return; }
+    var ul = document.createElement("ul");
+    ul.className = "hist";
+    h.forEach(function(item){
+      var li = document.createElement("li");
+      var t = document.createElement("span");
+      t.className = "t"; t.textContent = item.title; t.title = "اضغط لاسترجاع البرومبت";
+      t.addEventListener("click", function(){
+        $("req").value = item.title;
+        render();
+        $("out").textContent = item.text;
+        toast("تم استرجاع البرومبت");
+        window.scrollTo({top:0, behavior:"smooth"});
+      });
+      var d = document.createElement("span");
+      d.className = "d";
+      var dt = new Date(item.ts);
+      d.textContent = dt.toLocaleDateString("ar-EG", {day:"2-digit", month:"2-digit"}) + " " + dt.toLocaleTimeString("ar-EG", {hour:"2-digit", minute:"2-digit"});
+      var x = document.createElement("button");
+      x.className = "x"; x.textContent = "×"; x.title = "حذف";
+      x.addEventListener("click", function(){
+        var cur = load(HKEY, []).filter(function(z){ return z.id !== item.id; });
+        store(HKEY, cur); renderHistory();
+      });
+      li.appendChild(t); li.appendChild(d); li.appendChild(x);
+      ul.appendChild(li);
+    });
+    wrap.innerHTML = ""; wrap.appendChild(ul);
+  }
+
+  /* ============ 7) نسخ وتنزيل ============ */
+  var toastTimer = null;
+  function toast(msg){
+    var el = $("toast");
+    el.textContent = msg; el.classList.add("on");
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("on"); }, 1900);
+  }
+  function copyOut(){
+    var txt = $("out").textContent;
+    addHistory();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = txt;
+      ta.setAttribute("readonly","readonly");
+      ta.style.position = "fixed"; ta.style.top = "-1000px"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, txt.length);
+      var ok = false;
+      try{ ok = document.execCommand("copy"); }catch(e){ ok = false; }
+      ta.remove();
+      window.getSelection().removeAllRanges();
+      if(ok){ toast("تم النسخ — جاهز تلصقه في أي أداة"); }
+      else toast("مقدرتش أنسخ أوتوماتيك — حدد البرومبت واضغط Ctrl+C");
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){
+        toast("تم النسخ — جاهز تلصقه في أي أداة");
+      }).catch(fallback);
+    } else fallback();
+  }
+  function downloadOut(){
+    var txt = $("out").textContent;
+    var d = new Date();
+    var pad = function(n){ return (n<10?"0":"") + n; };
+    var name = "prompt-" + d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".txt";
+    var blob = new Blob([txt], {type:"text/plain;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    toast("الملف اتنزل: " + name);
+  }
+  function resetAll(){
+    $("req").value = ""; $("aud").value = ""; $("extra").value = "";
+    state.manualCat = false; state.cat = "general";
+    $("cat").value = "general";
+    $("ask").checked = true; $("acc").checked = true; $("steps").checked = false; $("noinv").checked = true;
+    $("lang").value = "ar"; $("tool").value = "any";
+    state.tone = "auto";
+    Array.prototype.forEach.call($("tone").children, function(b){ b.classList.toggle("on", b.dataset.v === "auto"); });
+    state.mode = "std";
+    Array.prototype.forEach.call($("mode").children, function(b){ b.classList.toggle("on", b.dataset.v === "std"); });
+    render();
+    $("req").focus();
+    toast("جاهز لطلب جديد");
+  }
+
+  /* ============ 8) التشغيل ============ */
+  function init(){
+    var sel = $("cat");
+    Object.keys(CATS).forEach(function(k){
+      var o = document.createElement("option");
+      o.value = k; o.textContent = CATS[k].name; sel.appendChild(o);
+    });
+    sel.value = "general";
+    sel.addEventListener("change", function(){
+      state.manualCat = true; state.cat = sel.value; render();
+    });
+
+    var chips = $("samples");
+    SAMPLES.forEach(function(s){
+      var b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.textContent = s;
+      b.addEventListener("click", function(){
+        $("req").value = s; state.manualCat = false; render(); $("req").focus();
+      });
+      chips.appendChild(b);
+    });
+
+    ["req","aud","extra"].forEach(function(id){ $(id).addEventListener("input", render); });
+    $("req").addEventListener("blur", function(){ addHistory(); });
+    ["lang","tool","ask","acc","steps","noinv"].forEach(function(id){
+      $(id).addEventListener("change", render);
+    });
+
+    Array.prototype.forEach.call($("tone").children, function(b){
+      b.addEventListener("click", function(){
+        state.tone = b.dataset.v;
+        Array.prototype.forEach.call($("tone").children, function(x){ x.classList.toggle("on", x === b); });
+        render();
+      });
+    });
+    Array.prototype.forEach.call($("mode").children, function(b){
+      b.addEventListener("click", function(){
+        state.mode = b.dataset.v;
+        Array.prototype.forEach.call($("mode").children, function(x){ x.classList.toggle("on", x === b); });
+        render();
+      });
+    });
+
+    var dCard = $("detailsCard");
+    if(window.matchMedia("(min-width:901px)").matches) dCard.classList.add("open");
+    $("detailsToggle").addEventListener("click", function(){
+      dCard.classList.toggle("open");
+    });
+
+    $("copy").addEventListener("click", copyOut);
+    $("dl").addEventListener("click", downloadOut);
+    $("reset").addEventListener("click", resetAll);
+    $("clearHist").addEventListener("click", function(){
+      store(HKEY, []); renderHistory(); toast("اتمسح السجل");
+    });
+
+    document.addEventListener("keydown", function(e){
+      if((e.ctrlKey || e.metaKey) && e.key === "Enter"){ e.preventDefault(); copyOut(); }
+    });
+
+    /* استرجاع آخر مسودة */
+    var draft = load(DKEY, null);
+    if(draft && draft.req && Date.now() - draft.ts < 7*24*3600*1000){
+      $("req").value = draft.req;
+    }
+    /* لاختبار سريع: ?q=... */
+    var m = location.search.match(/[?&]q=([^&]*)/);
+    if(m){ try{ $("req").value = decodeURIComponent(m[1].replace(/\+/g," ")); }catch(e){} }
+    var mm = location.search.match(/[?&]mode=(\w+)/);
+    if(mm && CATS[mm[1]] === undefined && ["short","std","deep"].indexOf(mm[1]) !== -1){
+      state.mode = mm[1];
+      Array.prototype.forEach.call($("mode").children, function(x){ x.classList.toggle("on", x.dataset.v === mm[1]); });
+    }
+
+    renderHistory();
+    render();
+  }
+
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+</body>
+</html>
